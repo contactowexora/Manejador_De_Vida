@@ -1,0 +1,25 @@
+# Datos de la empresa: nunca se suben
+trabajo/_privado/
+
+# Archivos de datos sueltos (Excel, CSV, extractos)
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.parquet
+
+# Secretos y entornos
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Dependencias y builds
+node_modules/
+.expo/
+.next/
+dist/
+build/
+__pycache__/
+.venv/
+.DS_Store
