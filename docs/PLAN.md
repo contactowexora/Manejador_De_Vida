@@ -1,7 +1,9 @@
 # Plan maestro — Manejador de Vida (Segundo Cerebro con agentes Claude)
 
-> Estado: **propuesta v1** · Fecha: 2026-11-19
+> Estado: **propuesta v2** · Fecha: 2026-11-19
 > Objetivo: un solo lugar donde volcar trabajo, proyectos personales, proyectos de apps, vida amorosa, metas de largo plazo, estudios, salud y procesos regulares, con agentes de Claude que capturan, ordenan, planifican y revisan por ti.
+>
+> **Cambios en v2:** Trabajo pasa a ser el área foco, con un **equipo técnico propio** (líder en Opus y especialistas en SQL, Apps Script, cruces de Excel y revisión de Python; ver 5.4). **Finanzas personales queda fuera**: se lleva en una app aparte. El diseño sigue tus referencias (dirección «Grafito»).
 
 ---
 
@@ -42,7 +44,7 @@
 
 **Recomendación:** proyecto nuevo de Supabase llamado `manejador-de-vida`, separado de `gofine`. Tu organización tiene hoy 1 proyecto activo y 1 inactivo, así que hay espacio en el plan gratuito.
 **Ojo:** en el plan gratuito, un proyecto sin actividad por 7 días se pausa. El brief diario automático (Fase 5) lo mantiene activo.
-Google Sheets queda como **exportación opcional** (por ejemplo, finanzas o reportes para compartir).
+Google Sheets no se usa como base de datos, pero sí como **herramienta de trabajo**: el equipo de Trabajo lee y escribe tus hojas mediante el conector de Google Sheets, y puede exportar reportes para compartir.
 
 ---
 
@@ -62,7 +64,7 @@ Google Sheets queda como **exportación opcional** (por ejemplo, finanzas o repo
         │                           │
   ┌─────▼───────────────────────────┴───────────────────────┐
   │ Este repo: CLAUDE.md (Jefe de Gabinete / orquestador)   │
-  │  .claude/agents/  → 12 subagentes especializados        │
+  │  .claude/agents/  → 17 subagentes (6 en Trabajo)        │
   │  .claude/skills/  → /capturar /hoy /semanal /trimestral │
   │  MCP: Supabase · Google Calendar · Gmail · Drive        │
   └─────────────────────────────────────────────────────────┘
@@ -96,12 +98,14 @@ Todas las tablas llevan `id uuid`, `user_id`, `created_at`, `updated_at`, `archi
 | `relationship_rituals` | Rituales Gottman, citas, ideas de regalo | `tipo` (cita/ritual/regalo/SOTU), `fecha`, `estado`, `notas` |
 | `study_items` / `flashcards` | Cursos, libros, certificaciones / tarjetas de repaso | `tipo`, `progreso` / `pregunta`, `respuesta`, `due`, `stability`, `difficulty` (FSRS) |
 | `reviews` | Revisiones diaria/semanal/trimestral | `tipo`, `periodo`, `respuestas jsonb`, `rueda jsonb`, `puntaje_ejecucion` |
+| `work_requests` | Solicitudes al equipo de Trabajo | `tipo` (sql/apps_script/excel/python/reunion), `descripcion`, `insumos` (rutas o enlaces, nunca los datos), `agente`, `estado` (recibido/en curso/en revisión/entregado/esperando), `entregable`, `notas_revision`, `entregado_en` |
+| `snippets` | Biblioteca de trabajo reutilizable | `tipo`, `titulo`, `descripcion`, `codigo`, `motor_sql`, `tags`, `veces_usado`, `request_id` |
 | `agent_runs` | Bitácora de lo que hizo cada agente | `agente`, `accion`, `entidades`, `resumen` |
 
 **Funciones SQL (RPC)** que usan tanto la app como los agentes, para que nadie escriba SQL libre:
-`capturar(texto, fuente)`, `procesar_captura(id, tipo, datos)`, `agenda_de_hoy()`, `proyectos_estancados(dias)`, `estado_revision_semanal()`, `tarjetas_pendientes()`, `buscar(texto)`.
+`capturar(texto, fuente)`, `procesar_captura(id, tipo, datos)`, `agenda_de_hoy()`, `proyectos_estancados(dias)`, `estado_revision_semanal()`, `tarjetas_pendientes()`, `buscar(texto)`, `nueva_solicitud(tipo, descripcion)`, `buscar_snippet(texto, tipo)`.
 
-**Áreas iniciales sugeridas (editables):** Trabajo · Apps y producto · Proyectos personales · Vida amorosa · Familia y amigos · Salud y energía · Estudios · Finanzas · Crecimiento personal · Hogar.
+**Áreas iniciales (editables):** Trabajo (foco) · Apps y producto · Proyectos personales · Vida amorosa · Familia y amigos · Salud y energía · Estudios · Crecimiento personal. Hogar queda opcional. **Finanzas no entra**: vive en tu app aparte.
 
 ---
 
@@ -111,8 +115,8 @@ Todas las tablas llevan `id uuid`, `user_id`, `created_at`, `updated_at`, `archi
 
 | Modelo | Alias en `.claude/agents` | Precio API (entrada/salida por 1M tokens) | Úsalo para |
 |---|---|---|---|
-| **Claude Opus 5.5** | `opus` | $4 / $20 | Razonamiento estratégico, revisiones semanales/trimestrales, arquitectura de apps, orquestación |
-| **Claude Sonnet 5.5** | `sonnet` | $2 / $10 | Agentes de uso diario con criterio: planificación, trabajo, relaciones, tutoría, investigación |
+| **Claude Opus 5.5** | `opus` | $4 / $20 | Donde un error silencioso cuesta caro: liderar Trabajo, SQL, revisión de Python, revisiones semanales/trimestrales, arquitectura de apps, orquestación |
+| **Claude Sonnet 5.5** | `sonnet` | $2 / $10 | Uso diario con criterio: Apps Script, cruces de Excel, planificación, relaciones, tutoría, investigación |
 | **Claude Haiku 5.5** | `haiku` | $0.10 / $0.50 | Alto volumen y baja complejidad: clasificar capturas, registrar hábitos, generar tarjetas en lote |
 
 > Dentro de Claude Code con tu suscripción, estos agentes consumen tu plan. Los precios importan solo para automatizaciones que llamen a la API directamente (chat dentro de la app, Edge Functions).
@@ -131,7 +135,7 @@ Todas las tablas llevan `id uuid`, `user_id`, `created_at`, `updated_at`, `archi
 | 1 | **Inbox** (GTD: clarificar) | `capturador` | Haiku · low | Clasificar cada captura: tarea / nota / evento / idea / persona; asignar área y proyecto; extraer fechas; redactar como *siguiente acción*; regla de 2 minutos | Supabase | Cada `/capturar`; lote cada hora |
 | 2 | **Hoy** (planificación diaria) | `planificador-diario` | Sonnet · medium | Armar el día: 3 tareas más importantes, bloques de tiempo según calendario y energía, recordar rutinas y fechas | Supabase, Google Calendar | `/hoy`, brief 7:00 a. m. |
 | 3 | **Revisión semanal** | `revisor-semanal` | Opus · high | Guiar Get Clear / Get Current / Get Creative; detectar proyectos estancados, “esperando”, hábitos caídos; puntaje del ciclo de 12 semanas; recordatorio State of the Union | Supabase, Calendar | `/semanal`, domingo |
-| 4 | **Trabajo** | `asistente-trabajo` | Sonnet · medium | Notas de reunión → acciones, lista de “esperando respuesta”, preparación de 1:1, reporte de estado semanal, horarios | Supabase, Gmail (lectura), Calendar, Drive | Al pegar notas/correos; viernes |
+| 4 | **Trabajo** (área foco) | **Equipo de Trabajo:** `lider-trabajo` + 5 especialistas | Opus · high (líder) | SQL, Apps Script, cruces de Excel, revisión de Python, reuniones y pendientes. Detalle en **5.4** | Supabase, Google Sheets, Drive, Gmail, Calendar, Bash (Python) | Cada pedido de trabajo |
 | 5 | **Proyectos personales** | `gestor-proyectos` | Sonnet · medium | Definir resultado + fecha, partir en siguientes acciones, detectar proyectos sin próxima acción, archivar terminados | Supabase | Al crear proyecto; revisión semanal |
 | 6 | **Apps (lo que construyes ahora)** | `arquitecto-apps` | Opus · high | Idea → validación → PRD → roadmap → backlog; decisiones técnicas; enlazar repos de GitHub; seguimiento por etapa (idea/validación/MVP/beta/lanzada) | Supabase, GitHub, WebSearch | Nueva idea de app; planificación de sprint |
 | 7 | **Vida amorosa y personas** | `relaciones` | Sonnet · medium | Rituales de conexión, fechas importantes, ideas de citas y regalos según gustos, preparar el State of the Union, registrar lo que importa a la otra persona | Supabase, Calendar | Semanal; 7 días antes de fechas clave |
@@ -141,21 +145,53 @@ Todas las tablas llevan `id uuid`, `user_id`, `created_at`, `updated_at`, `archi
 | 11 | **Conocimiento (Recursos)** | `bibliotecario` | Sonnet · medium | Destilar notas (resumen progresivo), etiquetar, enlazar, responder “¿qué sé sobre X?”, mover a Archivo | Supabase | Al guardar notas largas; `/buscar` |
 | 12 | **Transversal** | `investigador` | Sonnet · medium | Investigar en internet para cualquier sección y guardar hallazgos como Recursos | WebSearch, WebFetch, Supabase | A pedido |
 
-Fase posterior (opcional): `finanzas` (Sonnet) con exportación a Google Sheets.
+Total: **17 agentes** → Opus 6 (+ el Jefe de Gabinete), Sonnet 9, Haiku 2.
 
-### 5.4 Ejemplo de definición de agente
+### 5.4 Equipo de Trabajo (área foco)
+
+Trabajo es donde más tiempo pones y donde un error cuesta más: una query que corre pero devuelve números equivocados, o un bug en Python que nadie ve. Por eso Trabajo tiene **un líder en Opus** que recibe todo, reparte entre especialistas y **revisa cada entrega antes de dártela**.
+
+```
+Tú → Jefe de Gabinete (Opus) → lider-trabajo (Opus) → especialista → lider-trabajo revisa → tú
+```
+
+Claude Code permite que un subagente delegue en otros hasta 3 niveles por debajo de la conversación principal, así que el líder puede usar a los especialistas directamente.
+
+| Agente | Modelo · effort | Qué hace | Qué te pide | Qué te entrega | Herramientas |
+|---|---|---|---|---|---|
+| `lider-trabajo` | **Opus · high** | Puerta de entrada de todo lo técnico. Entiende el pedido, pregunta lo que falta, reparte, revisa (pruebas, casos borde, explicación) y guarda lo reutilizable en la biblioteca | Contexto del pedido | La entrega final revisada + qué probó | Agent, Read, Write, Edit, Bash, Supabase, Google Sheets, Drive |
+| `experto-sql` | **Opus · high** | Genera y optimiza queries. Siempre confirma el motor (BigQuery, SQL Server, Oracle, PostgreSQL, MySQL…). CTEs legibles; cuida NULLs, duplicados por joins, fechas y zonas horarias | Motor, tablas/columnas, ejemplo del resultado esperado | Query + explicación + **query de validación** (conteos antes/después) | Read, Write, Supabase (para probar), Bash |
+| `revisor-python` | **Opus · high** | Revisa código: errores de lógica, manejo de errores, rendimiento (pandas vectorizado vs. bucles), seguridad (credenciales en el código, SQL armado con texto), legibilidad | Archivo o carpeta, qué te preocupa, versión de Python | Hallazgos priorizados (crítico/importante/menor) con línea y cambio propuesto; no reescribe todo si no lo pides | Read, Grep, Glob, Bash (correr pruebas) |
+| `dev-apps-script` | Sonnet · high | Scripts de Google Apps Script: lee y escribe **en lote** (`getValues`/`setValues`, nunca celda por celda), parte los procesos largos en tramos con disparadores para no pasar el límite de tiempo por ejecución, menús, `onEdit`, disparadores por hora, Gmail/Drive, `LockService` y `PropertiesService` | Hoja, pestañas y rangos; cuándo corre; si envía correos o toca Drive | Código + pasos de instalación + permisos que pedirá | Read, Write, Google Sheets, Drive |
+| `analista-excel` | Sonnet · medium | Cruces de Excel/Sheets: normaliza llaves (espacios, mayúsculas, ceros a la izquierda, formatos de fecha y número), detecta duplicados y cruza (pandas/openpyxl, o fórmulas `BUSCARX` si lo prefieres) | Los dos archivos o enlaces, columna llave, qué traer | `.xlsx` con hojas de resultado + resumen: coinciden / solo en A / solo en B / duplicados | Bash (Python), Read, Write, Google Sheets, Drive |
+| `asistente-trabajo` | Sonnet · medium | Notas de reunión → acciones con responsable y fecha, lista de “esperando”, preparación de 1:1, reporte semanal y horarios (puede reutilizar tu skill de programación semanal) | Notas, correos o transcripción | Acciones en Supabase + borrador del reporte | Supabase, Gmail (lectura), Calendar, Drive |
+
+**Por qué este reparto de modelos:**
+- **SQL y revisión de Python en Opus**: sus errores son silenciosos y caros. Una query mal unida duplica montos sin avisar.
+- **Apps Script y cruces en Sonnet**: son trabajos más procedimentales y se verifican al ejecutarse (el analista corre el cruce y reporta los conteos). Además, el líder en Opus los revisa.
+- Si prefieres todo en Opus, basta con cambiar `model: sonnet` por `model: opus` en el archivo del agente.
+
+**Comandos (skills) de Trabajo:** `/sql`, `/apps-script`, `/cruce`, `/revisar-python`, `/reunion`.
+
+**Biblioteca de snippets:** cada query, script o receta de cruce que el líder considere reutilizable se guarda en la tabla `snippets` (y, si es genérico, en `trabajo/` del repo). Así la segunda vez no se parte de cero.
+
+### 5.5 Ejemplo de definición de agente
 
 ```markdown
 ---
-name: capturador
-description: Clasifica capturas crudas del Inbox en tareas, notas, eventos o personas siguiendo GTD. Úsalo proactivamente cada vez que el usuario vuelque información sin estructura.
-model: haiku
-effort: low
-tools: mcp__Supabase__execute_sql, Read
-color: cyan
+name: lider-trabajo
+description: Líder técnico del área Trabajo. Úsalo proactivamente para cualquier pedido de SQL, Apps Script, cruces de Excel, revisión de Python o notas de reunión. Reparte entre especialistas y revisa antes de entregar.
+model: opus
+effort: high
+tools: Agent, Read, Write, Edit, Grep, Glob, Bash, mcp__Supabase__execute_sql, mcp__Google_Sheets__get_values, mcp__Google_Sheets__update_values
+color: blue
 ---
-Eres el clasificador del Inbox del Manejador de Vida...
-(reglas GTD, catálogo de áreas, formato de salida, nunca borrar)
+Eres el líder técnico de Trabajo del Manejador de Vida.
+1. Entiende el pedido y pregunta lo que falte (motor SQL, llaves, rangos…).
+2. Delega en el especialista correcto: experto-sql, dev-apps-script, analista-excel, revisor-python, asistente-trabajo.
+3. Revisa la entrega: ¿corre?, ¿los conteos cuadran?, ¿casos borde?
+4. Entrega con explicación breve y guarda lo reutilizable en `snippets`.
+Nunca subas datos de la empresa al repositorio: usa `trabajo/_privado/`.
 ```
 
 ---
@@ -167,6 +203,7 @@ Eres el clasificador del Inbox del Manejador de Vida...
 | Continuo | segundos | Capturas todo en el Inbox (web, móvil o chat) | `capturador` |
 | Diario (mañana) | 5–10 min | Brief: 3 prioridades, calendario, rutinas, tarjetas de estudio, fechas | `planificador-diario` |
 | Diario (noche) | 5 min | Cierre: qué se hizo, qué se mueve, hábitos | `coach-habitos` |
+| Semanal (viernes) | 15 min | Reporte de trabajo: entregado, en curso, esperando | `asistente-trabajo` + `lider-trabajo` |
 | Semanal (domingo) | ~60 min | Revisión GTD + puntaje 12WY + preparar State of the Union + plan de la semana | `revisor-semanal` (+ `relaciones`) |
 | Trimestral (cada 12 semanas) | ~2 h | Rueda de la vida, cierre de ciclo, nuevas metas, archivar | `estratega-metas` |
 | Anual | medio día | Visión, valores, metas del año | `estratega-metas` |
@@ -180,15 +217,19 @@ Manejador_De_Vida/
 ├── CLAUDE.md                      # constitución: reglas, áreas, cómo delegar, seguridad
 ├── README.md
 ├── .mcp.json                      # Supabase MCP apuntando al proyecto nuevo
+├── .gitignore                     # excluye trabajo/_privado/ y archivos .xlsx/.csv
 ├── .claude/
 │   ├── settings.json              # permisos (p. ej. prohibir DELETE/DROP)
-│   ├── agents/                    # 12 subagentes (sección 5.3)
+│   ├── agents/                    # 17 subagentes (secciones 5.3 y 5.4)
 │   └── skills/
-│       ├── capturar/SKILL.md
-│       ├── hoy/SKILL.md
-│       ├── semanal/SKILL.md
-│       ├── trimestral/SKILL.md
-│       └── buscar/SKILL.md
+│       ├── capturar/  hoy/  semanal/  trimestral/  buscar/
+│       └── sql/  apps-script/  cruce/  revisar-python/  reunion/
+├── trabajo/
+│   ├── sql/                       # queries reutilizables, sin datos de la empresa
+│   ├── apps-script/               # scripts versionados (opcional: clasp)
+│   ├── python/                    # utilidades y notas de revisión
+│   ├── cruces/                    # recetas de cruce en pandas
+│   └── _privado/                  # archivos de la empresa: NUNCA se suben
 ├── supabase/
 │   ├── migrations/                # esquema versionado
 │   └── seed.sql                   # áreas iniciales
@@ -207,19 +248,22 @@ Manejador_De_Vida/
 |---|---|---|
 | **0. Fundaciones** | `CLAUDE.md`, estructura del repo, convenciones, plantillas de rituales | El repo “sabe” cómo es tu vida y cómo trabajar |
 | **1. Base de datos** | Proyecto Supabase nuevo, migraciones del esquema (sección 4), RLS, funciones RPC, búsqueda en español, semilla de áreas | Datos con estructura y rápidos |
-| **2. Agentes núcleo** | `capturador`, `planificador-diario`, `revisor-semanal` + skills `/capturar`, `/hoy`, `/semanal` | **MVP sin UI:** ya puedes volcar tu vida desde Claude Code (también desde el celular con claude.ai/code) |
-| **3. Diseño** | [Referencia en Artifact — dirección «Sereno»](https://claude.ai/artifact/8SVg9b7svkQDanLrW1kV5f) → tus referencias → diseño final | Dirección visual acordada |
-| **4. App web** | Next.js + Supabase: Dashboard, Inbox, Hoy, secciones PARA, captura rápida PWA, Realtime | Ver y editar todo en web y celular |
-| **5. Agentes de sección + automatización** | Agentes 4–12, tareas programadas (brief diario, recordatorio semanal, fechas clave), chat con Claude dentro de la app | El sistema trabaja solo y te avisa |
-| **6. Mejora continua** | `pgvector` para búsqueda semántica, finanzas, métricas de vida, exportación a Sheets, respaldos | Segundo cerebro maduro |
+| **2. Agentes núcleo + Equipo de Trabajo** | `capturador`, `planificador-diario`, `revisor-semanal` y el **Equipo de Trabajo completo** (`lider-trabajo` + 5 especialistas) + skills `/capturar`, `/hoy`, `/semanal`, `/sql`, `/apps-script`, `/cruce`, `/revisar-python`, `/reunion` | **MVP sin UI:** vuelcas tu vida y pides trabajo técnico desde Claude Code (también desde el celular con claude.ai/code) |
+| **3. Diseño** | [Referencia en Artifact](https://claude.ai/artifact/8SVg9b7svkQDanLrW1kV5f): v1 «Sereno» → **v2 «Grafito» con tus referencias** → diseño final | Dirección visual acordada |
+| **4. App web** | Next.js + Supabase: Hoy, Inbox, **Trabajo** (solicitudes, timeline, biblioteca), secciones PARA, captura rápida PWA, Realtime | Ver y editar todo en web y celular |
+| **5. Agentes de sección + automatización** | `gestor-proyectos`, `arquitecto-apps`, `relaciones`, `estratega-metas`, `tutor-estudios`, `coach-habitos`, `bibliotecario`, `investigador`; tareas programadas (brief diario, reporte del viernes, recordatorio semanal, fechas clave); chat con Claude dentro de la app | El sistema trabaja solo y te avisa |
+| **6. Mejora continua** | `pgvector` para búsqueda semántica, métricas de vida, respaldos | Segundo cerebro maduro |
 
-**Orden recomendado:** 0 → 1 → 2 (ya usable) → 3 → 4 → 5 → 6. Las fases 2 y 3 pueden avanzar en paralelo.
+**Orden recomendado:** 0 → 2 (Equipo de Trabajo primero) → 1 → 2 (agentes núcleo) → 3 → 4 → 5 → 6.
+El Equipo de Trabajo **no depende de la base de datos** (trabaja sobre archivos, hojas y código), así que puede estar listo antes que Supabase y darte valor desde la primera semana. Cuando exista la base, empieza a registrar solicitudes y snippets.
 
 ---
 
 ## 9. Seguridad y privacidad
 
-- **Datos sensibles** (vida amorosa, salud, finanzas): solo en Supabase con RLS; nunca en archivos del repo.
+- **Datos sensibles** (vida amorosa, salud): solo en Supabase con RLS; nunca en archivos del repo.
+- **Datos de la empresa**: los archivos de trabajo (Excel, extractos, código interno) viven en `trabajo/_privado/`, que está en `.gitignore`. Al repo solo suben snippets genéricos, sin nombres de tablas ni datos reales. En `work_requests` se guardan rutas o enlaces, no los datos.
+- **Política de tu empresa**: antes de pasarle datos reales del trabajo a cualquier IA, confirma qué permite tu empresa. Si hace falta, el equipo puede trabajar con muestras anonimizadas o solo con la estructura (nombres de columnas).
 - **Llaves**: la `service_role` nunca se sube al repo; la app usa la llave publicable + Auth.
 - **Agentes**: `CLAUDE.md` y `settings.json` prohíben `DELETE`/`DROP`/`TRUNCATE`; se usa `archived_at`. Enviar correos o mensajes siempre requiere tu confirmación.
 - **Bitácora**: cada acción de agente queda en `agent_runs`.
@@ -230,9 +274,10 @@ Manejador_De_Vida/
 ## 10. Decisiones abiertas
 
 1. ¿Proyecto Supabase nuevo `manejador-de-vida` (recomendado) o reutilizar uno existente?
-2. ¿Qué áreas quieres activar al inicio? (lista sugerida en la sección 4)
-3. Canal de captura móvil: PWA (recomendado) / Telegram / WhatsApp.
-4. Hora del brief diario y día/hora de la revisión semanal (zona horaria America/Lima).
+2. **Trabajo:** ¿qué motores SQL usas (BigQuery, SQL Server, Oracle, PostgreSQL…)? ¿Tus Excel viven en archivos locales, en Drive o en Google Sheets? ¿Qué versión de Python?
+3. **Trabajo:** ¿quieres versionar tus Apps Script en el repo con `clasp`, o solo copiar y pegar?
+4. Canal de captura móvil: PWA (recomendado) / Telegram / WhatsApp.
+5. Hora del brief diario y día/hora de la revisión semanal (zona horaria America/Lima).
 
 ---
 
@@ -247,3 +292,4 @@ Manejador_De_Vida/
 - Relaciones (Gottman): [State of the Union](https://www.gottman.com/blog/state-of-the-union-meeting/), [Cómo hacerla](https://www.gottman.com/blog/how-to-have-a-state-of-the-union-meeting/), [6 horas a la semana — CU Anschutz](https://news.cuanschutz.edu/news-stories/how-six-hours-a-week-can-build-a-healthy-loving-relationship)
 - Aprendizaje: [Nature Reviews Psychology 2022 (PDF)](https://www.teachertoolkit.co.uk/wp-content/uploads/2022/10/s44159-022-00089-1.pdf), [Meta-análisis de práctica espaciada (White Rose)](https://eprints.whiterose.ac.uk/id/eprint/229807/1/Accepted_Manuscript_EM.docx)
 - Base de datos: [Límites de la API de Google Sheets](https://developers.google.com/sheets/api/limits), [Discusión de rendimiento Sheets vs BD](https://yomotherboard.com/question/what-should-i-use-after-google-sheets-for-better-database-performance/)
+- Apps Script: [Buenas prácticas oficiales (lecturas y escrituras en lote)](https://developers.google.com/apps-script/guides/support/best-practices), [Codelab: trabajar con datos en Sheets](https://developers.google.com/codelabs/apps-script-fundamentals-3), [Solución de problemas y cuotas](https://developers.google.com/apps-script/guides/support/troubleshooting)
