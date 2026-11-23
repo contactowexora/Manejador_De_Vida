@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "Manejador de Vida",
+    "slug": "manejador-de-vida",
+    "scheme": "manejadordevida",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.wexora.manejadordevida",
+      "permissions": ["POST_NOTIFICATIONS"],
+      "adaptiveIcon": {
+        "backgroundColor": "#ECEBE8",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-background-task",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "LasTres",
+              "displayName": "Las 3 de hoy",
+              "description": "Tus prioridades del día. Márcalas como hechas desde aquí.",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "initialLayout": "./src/widgets/LasTres.tsx" }
+            },
+            {
+              "name": "Ciclo",
+              "displayName": "Semana y hábito",
+              "description": "Ejecución de la semana y registro rápido de un hábito.",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "initialLayout": "./src/widgets/Ciclo.tsx" }
+            },
+            {
+              "name": "Trabajo",
+              "displayName": "Trabajo en curso",
+              "description": "Solicitudes abiertas del equipo de Trabajo.",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "initialLayout": "./src/widgets/Trabajo.tsx" }
+            },
+            {
+              "name": "Cuenta",
+              "displayName": "Cuenta regresiva",
+              "description": "Días que faltan para la fecha que elijas en la app.",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "initialLayout": "./src/widgets/Cuenta.tsx" }
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}

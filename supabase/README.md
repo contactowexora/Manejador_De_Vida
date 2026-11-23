@@ -11,6 +11,7 @@
 2. `20261119050702_security_and_functions.sql`: seguridad por filas, `capture`, `today_summary`, `stalled_projects`, `search_all`.
 3. `20261119050723_seed_defaults.sql`: configuración (Lima, SQL Server) y las 8 áreas.
 4. `20261123044703_harden_owner_functions.sql`: corrige los avisos de seguridad (sin borrar nada) y hace que **la primera cuenta que se registre quede como dueña** del sistema, con todas las filas creadas antes.
+5. `20261123045733_widget_data.sql`: `widget_data()` devuelve en una sola llamada lo que pintan los widgets de Android (resumen del día, avance de la semana, trabajo abierto y fechas importantes).
 
 ## Datos cargados
 

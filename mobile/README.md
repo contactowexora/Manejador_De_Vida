@@ -1,0 +1,58 @@
+# App móvil (Android)
+
+App de Expo (SDK 58) con 4 widgets para la pantalla de inicio y 2 notificaciones fijas. Lee y escribe en la misma base de Supabase que usan los agentes.
+
+## Qué tiene
+
+| Pantalla | Para qué |
+|---|---|
+| Hoy | Captura rápida, Las 3 de hoy (se marcan con un toque), contadores y hábitos del día |
+| Inbox | Lo capturado sin procesar; se archiva, nunca se borra |
+| Trabajo | Nuevo pedido al equipo de Trabajo (SQL, fórmula, cruce, Apps Script, Python, correo, reunión) y su estado |
+| Ajustes | Fecha de la cuenta regresiva, notificación de captura, bloque de foco, sincronizar y cerrar sesión |
+
+| Widget | Tamaño | Qué hace |
+|---|---|---|
+| Las 3 de hoy | 4×2 | Tus prioridades; tocas una y queda hecha |
+| Semana y hábito | 2×2 | Anillo con el avance de la semana y un botón para el hábito del día |
+| Trabajo en curso | 4×2 | Los 3 pedidos abiertos más recientes con su estado |
+| Cuenta regresiva | 2×2 | Días hasta la fecha que elijas (cumpleaños, aniversario o entrega) |
+
+| Notificación | Qué hace |
+|---|---|
+| Capturar algo | Fija en la barra. Al tocarla abre `manejadordevida://capturar` para escribir o dictar. Los widgets de Android no pueden abrir la app; esta notificación cumple ese papel. |
+| Bloque de foco | Muestra hasta qué hora dura el bloque y tiene un botón «Terminar». |
+
+## Cómo se sincroniza
+
+1. Lo que tocas en un widget se guarda al instante en el teléfono (el widget cambia de inmediato).
+2. La app lo sube a Supabase y repinta los widgets: al abrirla, al volver a ella, cuando tocas un widget con la app abierta y cada 30 minutos en segundo plano (Android decide el momento exacto).
+3. El módulo propio `modules/widget-store` lee lo que tocaste en los widgets, porque `expo-widgets` en Android no lo expone.
+
+## Instalar en el teléfono
+
+Necesitas una cuenta gratuita de Expo. Desde la PC:
+
+```bash
+cd mobile
+npm install
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Al terminar, EAS te da un enlace y un código QR para descargar el APK. Ábrelo en el teléfono y permite «instalar apps desconocidas» cuando lo pida.
+
+La primera vez que abras la app, crea tu cuenta: la primera que se registra queda como dueña de todo. Luego desactiva el registro público en Supabase (Authentication → Sign In / Providers → «Allow new users to sign up»).
+
+## Desarrollo
+
+```bash
+npm run typecheck
+npm run lint
+npx expo export --platform android
+```
+
+- Rutas en `src/app/` (Expo Router). Widgets en `src/widgets/`, notificaciones en `src/notifications/`, datos y sincronización en `src/lib/`.
+- `android/` no se sube: lo genera `npx expo prebuild` o EAS en cada build.
+- `.npmrc` usa `legacy-peer-deps` porque `react-dom` (solo web) pide otra versión de React; la app es solo Android.
+- La llave de `src/lib/config.ts` es la publicable de Supabase: es pública por diseño y la seguridad la da RLS. La `service_role` nunca va aquí.
