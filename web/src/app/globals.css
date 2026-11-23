@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* Dirección visual «Grafito» (diseño v2 elegido). */
+@theme {
+  --color-fondo: #ecebe8;
+  --color-tarjeta: #f7f6f4;
+  --color-blanco: #ffffff;
+  --color-tinta: #141414;
+  --color-tinta2: #55534f;
+  --color-tinta3: #6b6964;
+  --color-linea: #e1dfdb;
+  --color-azul: #3341a8;
+  --color-azul-suave: #e4e7fb;
+  --color-verde: #1e6e3f;
+  --color-verde-suave: #dcf0e3;
+  --color-ambar: #82560a;
+  --color-ambar-suave: #f6ead2;
+  --color-rosa: #8e2448;
+  --color-rosa-suave: #fbe4ea;
+  --color-rojo: #a82727;
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-azul);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

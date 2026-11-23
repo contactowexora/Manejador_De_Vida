@@ -1,0 +1,33 @@
+# App web
+
+Next.js 16 + Tailwind 4 con el diseño «Grafito». Lee y escribe en la misma base de Supabase que la app móvil y los agentes. Entras con la misma cuenta del celular.
+
+| Sección | Qué tiene |
+|---|---|
+| Hoy | Captura rápida, Las 3 de hoy, contadores, avance de la semana, hábitos, fechas que se acercan, trabajo en curso y proyectos sin avance |
+| Inbox | Lo capturado sin procesar; archivar no borra |
+| Trabajo | Nuevo pedido al equipo (SQL, fórmula, cruce, Apps Script, Python, correo, reunión), filtros por estado, entregable y revisión del líder, biblioteca de snippets |
+| Reuniones | Reuniones de Granola procesadas: resumen, decisiones, acciones, preguntas abiertas y correo de seguimiento para copiar |
+| Proyectos | Apps en construcción con su etapa y stack, y todos los proyectos con su avance |
+| Relaciones | Fechas importantes, rituales (Gottman) y personas |
+| Metas | Ciclo de 12 semanas y metas por horizonte |
+| Buscar | Búsqueda en español en notas, snippets, tareas y reuniones |
+
+## Desarrollo
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+```bash
+npm run typecheck
+npm run build
+```
+
+Todo corre en el navegador: la sesión es la de Supabase y la seguridad la da RLS. La llave de `src/lib/supabase.ts` es la publicable; la `service_role` nunca va aquí.
+
+## Despliegue
+
+Vercel con la carpeta raíz `web/`. Cada push a la rama principal del repo publica una versión nueva.
