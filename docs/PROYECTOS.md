@@ -55,13 +55,13 @@ Las plantillas están en `setup/pc/`. Pasos en PowerShell:
    Copy-Item "setup\pc\settings.local.json.ejemplo" ".claude\settings.local.json"
    ```
 
-5. Activa el **registro automático de pedidos** en todos tus proyectos: cada cosa que le pidas a Claude Code queda en tu segundo cerebro al instante, con un resumen de la respuesta. Usa el token `mdv_…` que te pasé (no lo subas a GitHub):
+5. Activa el **registro automático de pedidos** en todos tus proyectos: cada cosa que le pidas a Claude Code queda en tu segundo cerebro al instante, con un resumen de la respuesta. El instalador genera un token **solo en tu PC** (nunca pasa por el chat) y pide acceso:
 
    ```powershell
-   node setup\pc\instalar-puente.mjs mdv_TU_TOKEN
+   node setup\pc\instalar-puente.mjs
    ```
 
-   Lo ves en la web, sección **Claude**. Empieza un pedido con `#privado` para que no se guarde.
+   Luego entra a la web → **Claude** → Conexiones y toca **Aprobar**. Desde ahí lo ves todo en esa misma sección. Empieza un pedido con `#privado` para que no se guarde.
 
 Con eso:
 - **Desde el Manejador de Vida:** «revisa cómo va Gofine» lee su código en `Finance\` y actualiza su contexto y sus siguientes acciones.
@@ -80,11 +80,11 @@ Aunque no hagas ninguno de los dos, el contexto resumido de Gofine ya está en S
 
 | Dónde le pides algo a Claude | Cómo se registra | Cuándo |
 |---|---|---|
-| Claude Code en la nube, en este repo | Hooks de `.claude/settings.json` con el token guardado en el entorno «Manejador_De_Vida» | Al instante |
+| Claude Code en la nube, en este repo | Hooks de `.claude/settings.json`. El token de tu PC se guarda una vez como secreto de red del entorno «Manejador_De_Vida» (menú del entorno en la barra de la sesión → Editar → Network secrets: host `fggzywyvbnbcgjqtjobs.supabase.co`, encabezado `x-manejador-token`, sin prefijo), o pídele a Claude que te abra el formulario seguro | Al instante |
 | Claude Code en tu PC, en **cualquier** proyecto | Hooks globales que instala `setup/pc/instalar-puente.mjs` | Al instante |
 | Chats de claude.ai y la app de Claude | Claude usa el conector de Supabase siguiendo `setup/claude-ai/instrucciones.md` | Al terminar cada respuesta |
 
 - **Qué se guarda** (tabla `pedidos_claude`): el pedido (máximo 500 caracteres), un resumen de la respuesta (máximo 800), el proyecto, el origen y la hora.
 - **Al revés también:** cada vez que abres Claude Code en este repo, Claude recibe al inicio el Inbox pendiente, Las 3 de hoy y los pedidos de trabajo abiertos, incluidos los que hiciste desde el celular.
-- **Privacidad:** empieza con `#privado` lo que no quieras guardar. El token solo sirve para registrar pedidos y leer ese resumen; si se filtra, Claude lo revoca con `update private.tokens_claude set revocado_at = now();` y genera otro.
+- **Privacidad:** empieza con `#privado` lo que no quieras guardar. El token solo sirve para registrar pedidos y leer ese resumen. Cada equipo nuevo queda pendiente hasta que lo apruebas en la web, y desde ahí mismo lo revocas si lo pierdes.
 - **Usa tu plan de Claude:** nada de esto consume una API aparte. Las sesiones y las tareas programadas usan tu suscripción.

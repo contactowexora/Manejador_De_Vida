@@ -5,10 +5,12 @@
 //   node segundo-cerebro.mjs respuesta (Stop)           guarda un resumen de lo que respondió Claude
 //   node segundo-cerebro.mjs inicio   (SessionStart)     le cuenta a Claude qué está pendiente
 // Sin dependencias: Node 18+ (Windows, Mac o Linux). Nunca bloquea a Claude: ante cualquier error sale en silencio.
-// Token: variable MANEJADOR_TOKEN (PC) o encabezado que pone el proxy (nube). Empieza el pedido con «#privado» para no registrarlo.
+// Token: variable MANEJADOR_TOKEN (PC) o encabezado que pone el proxy (nube). Un token nuevo queda pendiente
+// hasta que lo apruebas en la web (sección Claude → Conexiones). Empieza el pedido con «#privado» para no registrarlo.
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { hostname } from 'node:os';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -122,7 +124,22 @@ async function main() {
     if (!texto || !entrada.session_id) return;
     await rpc('claude_responder', { p_sesion: entrada.session_id, p_respuesta: texto });
   } else if (modo === 'inicio') {
-    const resumen = await rpc('claude_contexto', {});
+    let resumen;
+    try {
+      resumen = await rpc('claude_contexto', {});
+    } catch (e) {
+      if (!/Token inválido/.test(e.message)) throw e;
+      // Token sin aprobar: pide acceso (queda pendiente) y avisa para que lo apruebes.
+      const nombre = `${origen() === 'claude-code-nube' ? 'Nube' : 'PC'} · ${hostname()}`.slice(0, 80);
+      const estado = await rpc('claude_pedir_acceso', { p_nombre: nombre });
+      if (estado === 'pendiente') {
+        process.stdout.write(
+          `El registro automático en el segundo cerebro está pendiente de aprobación («${nombre}»). ` +
+            'Avísale al usuario: debe entrar a la web del Manejador de Vida → Claude → Conexiones y tocar «Aprobar».\n'
+        );
+      }
+      return;
+    }
     if (typeof resumen === 'string' && resumen.trim()) {
       process.stdout.write(`${resumen.trim()}\n`);
     }

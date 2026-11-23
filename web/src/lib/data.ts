@@ -217,3 +217,14 @@ export async function listarPedidosClaude() {
       .limit(150)
   );
 }
+
+// Conexiones del puente con Claude (equipos que pueden registrar pedidos). Solo el dueño las ve.
+export type ConexionClaude = { id: string; nombre: string; creado_at: string; aprobado_at: string | null; revocado_at: string | null };
+
+export const listarConexionesClaude = async () => check<ConexionClaude[]>(await supabase.rpc('claude_conexiones'));
+export async function aprobarConexionClaude(id: string) {
+  check(await supabase.rpc('claude_aprobar', { p_id: id }));
+}
+export async function revocarConexionClaude(id: string) {
+  check(await supabase.rpc('claude_revocar', { p_id: id }));
+}

@@ -15,6 +15,7 @@
 6. `20261123053705_acceso_por_dispositivo.sql`: prueba de acceso con llave por aparato, sin correo. **Quedó sin uso** (se deshizo con la 7); sus tablas privadas no son accesibles desde la API.
 7. `20261123055228_acceso_por_correo.sql`: vuelve al acceso con correo y contraseña. La primera cuenta que se registre queda como dueña.
 8. `20261123060508_pedidos_claude.sql`: tabla `pedidos_claude` y las funciones `claude_registrar`, `claude_responder` y `claude_contexto` que usan los hooks de Claude Code con su propio token (en la base solo está su hash, en `private.tokens_claude`).
+9. `20261123061021_pedidos_claude_aprobacion.sql`: cada token nuevo queda pendiente hasta que el dueño lo aprueba en la web (`claude_pedir_acceso`, `claude_conexiones`, `claude_aprobar`, `claude_revocar`).
 
 ## Datos cargados
 

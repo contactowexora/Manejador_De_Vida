@@ -3,9 +3,9 @@
 import { useState } from 'react';
 
 import { Aviso, Cargando, Chip, Encabezado, Pildora, Tarjeta, Titulo, type Tono, Vacio } from '@/components/ui';
-import { listarPedidosClaude } from '@/lib/data';
+import { aprobarConexionClaude, listarConexionesClaude, listarPedidosClaude, revocarConexionClaude } from '@/lib/data';
 import type { PedidoClaude } from '@/lib/types';
-import { fechaLarga, haceCuanto, useCarga } from '@/lib/util';
+import { fechaLarga, haceCuanto, mensajeError, useCarga } from '@/lib/util';
 
 const ORIGEN: Record<string, { label: string; tono: Tono }> = {
   'claude-code-nube': { label: 'Claude Code · nube', tono: 'azul' },
@@ -26,6 +26,7 @@ const diaLima = (iso: string) => new Date(new Date(iso).getTime() - 5 * 3600000)
 
 export default function PedidosClaude() {
   const { datos, error, cargando } = useCarga(listarPedidosClaude);
+  const conexiones = useCarga(listarConexionesClaude);
   const [filtro, setFiltro] = useState('todos');
   const [abierto, setAbierto] = useState<string | null>(null);
 
@@ -51,6 +52,19 @@ export default function PedidosClaude() {
           </li>
         </ul>
       </Tarjeta>
+
+      <Conexiones
+        lista={conexiones.datos ?? []}
+        error={conexiones.error}
+        onCambio={async (accion, id) => {
+          try {
+            await (accion === 'aprobar' ? aprobarConexionClaude(id) : revocarConexionClaude(id));
+            conexiones.recargar();
+          } catch (e) {
+            conexiones.setError(mensajeError(e));
+          }
+        }}
+      />
 
       <div className="flex flex-wrap gap-2">
         {FILTROS.map((f) => (
@@ -105,5 +119,61 @@ export default function PedidosClaude() {
         </Tarjeta>
       ))}
     </>
+  );
+}
+
+function Conexiones({
+  lista,
+  error,
+  onCambio,
+}: {
+  lista: { id: string; nombre: string; creado_at: string; aprobado_at: string | null; revocado_at: string | null }[];
+  error: string;
+  onCambio: (accion: 'aprobar' | 'revocar', id: string) => void;
+}) {
+  const activas = lista.filter((c) => !c.revocado_at);
+  const pendientes = activas.filter((c) => !c.aprobado_at);
+  return (
+    <Tarjeta>
+      <Titulo detalle={pendientes.length ? `${pendientes.length} por aprobar` : undefined}>Conexiones</Titulo>
+      <p className="mb-2 text-sm text-tinta2">
+        Equipos que pueden registrar tus pedidos. En la PC se agregan con <code className="font-mono text-tinta">node setup/pc/instalar-puente.mjs</code>;
+        aparecen aquí para que los apruebes.
+      </p>
+      {error ? <Aviso>{error}</Aviso> : null}
+      {activas.length === 0 ? <Vacio>Aún no hay equipos conectados.</Vacio> : null}
+      <ul>
+        {activas.map((c) => (
+          <li key={c.id} className="flex items-center justify-between gap-3 border-t border-linea py-2.5 first:border-t-0">
+            <span>
+              <span className="block text-[15px] font-semibold">{c.nombre}</span>
+              <span className="text-xs text-tinta2">
+                {c.aprobado_at ? `Aprobado ${haceCuanto(c.aprobado_at)}` : `Pidió acceso ${haceCuanto(c.creado_at)}`}
+              </span>
+            </span>
+            <span className="flex gap-2">
+              {c.aprobado_at ? (
+                <Pildora tono="verde">Activo</Pildora>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onCambio('aprobar', c.id)}
+                  className="min-h-9 cursor-pointer rounded-xl bg-tinta px-3 text-[13px] font-semibold text-blanco"
+                >
+                  Aprobar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onCambio('revocar', c.id)}
+                className="min-h-9 cursor-pointer rounded-xl border border-linea bg-blanco px-3 text-[13px] font-semibold hover:bg-fondo"
+              >
+                {c.aprobado_at ? 'Revocar' : 'Rechazar'}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Tarjeta>
   );
 }

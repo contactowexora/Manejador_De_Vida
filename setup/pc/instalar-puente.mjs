@@ -1,24 +1,21 @@
 #!/usr/bin/env node
 // Instala el puente Claude Code → segundo cerebro en tu PC, para TODOS tus proyectos.
 // Uso (desde la carpeta del Manejador de Vida):
-//   node setup/pc/instalar-puente.mjs mdv_TU_TOKEN
+//   node setup/pc/instalar-puente.mjs
 // Qué hace:
 //   1. Copia .claude/hooks/segundo-cerebro.mjs a ~/.claude/hooks/
-//   2. En ~/.claude/settings.json agrega MANEJADOR_TOKEN y los hooks de «pedido» y «respuesta»
-//      (guarda una copia del archivo anterior en settings.json.bak). No borra nada de lo que ya tengas.
-//   3. Prueba la conexión.
+//   2. Genera un token SOLO en tu PC (o reutiliza el que ya tengas) y lo guarda en ~/.claude/settings.json
+//      junto con los hooks de «pedido» y «respuesta» (copia del archivo anterior en settings.json.bak).
+//      No borra nada de lo que ya tengas.
+//   3. Pide acceso: apruébalo en la web del Manejador de Vida → Claude → Conexiones.
 
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const token = (process.argv[2] ?? '').trim();
-if (!/^mdv_[0-9a-f]{32,}$/.test(token)) {
-  console.error('Uso: node setup/pc/instalar-puente.mjs mdv_TU_TOKEN');
-  process.exit(1);
-}
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const carpetaClaude = join(homedir(), '.claude');
@@ -41,6 +38,9 @@ if (existsSync(rutaSettings)) {
   writeFileSync(`${rutaSettings}.bak`, texto);
 }
 
+// El token se genera aquí y nunca sale de tu PC (salvo que tú lo pegues en el entorno de la nube).
+const anterior = settings.env?.MANEJADOR_TOKEN;
+const token = /^mdv_[0-9a-f]{32,}$/.test(anterior ?? '') ? anterior : `mdv_${randomBytes(24).toString('hex')}`;
 settings.env = { ...(settings.env ?? {}), MANEJADOR_TOKEN: token };
 settings.hooks ??= {};
 
@@ -65,12 +65,19 @@ const prueba = spawnSync(process.execPath, [script, 'inicio'], {
   timeout: 15000,
 });
 
+const salida = (prueba.stdout ?? '').trim();
 console.log(`Listo. Script en ${script}`);
-console.log(`Configuración actualizada: ${rutaSettings} (copia anterior en settings.json.bak)`);
-if (prueba.stdout?.trim()) {
-  console.log('\nConexión con tu segundo cerebro: OK\n');
-  console.log(prueba.stdout.trim());
+console.log(`Configuración actualizada: ${rutaSettings} (copia anterior en settings.json.bak)\n`);
+if (/pendiente de aprobación/.test(salida)) {
+  console.log('1. Aprueba esta PC: entra a la web del Manejador de Vida → Claude → Conexiones → «Aprobar».');
+} else if (salida) {
+  console.log('Conexión con tu segundo cerebro: OK\n');
+  console.log(salida);
 } else {
-  console.log('\nNo pude confirmar la conexión:', (prueba.stderr || 'sin respuesta').trim());
+  console.log('No pude confirmar la conexión:', (prueba.stderr || 'sin respuesta').trim());
 }
-console.log('\nAbre una sesión nueva de Claude Code: desde ahora cada pedido queda registrado. Empieza con #privado lo que no quieras guardar.');
+console.log('2. Abre una sesión nueva de Claude Code: cada pedido quedará registrado. Empieza con #privado lo que no quieras guardar.');
+console.log('\nPara la nube (opcional): pega este token en el entorno «Manejador_De_Vida» como secreto de red');
+console.log('   host fggzywyvbnbcgjqtjobs.supabase.co, encabezado x-manejador-token, sin prefijo:');
+console.log(`   ${token}`);
+console.log('   No lo compartas ni lo subas a GitHub.');
