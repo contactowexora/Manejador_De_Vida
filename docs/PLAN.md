@@ -230,24 +230,28 @@ Nunca subas datos de la empresa al repositorio: usa `trabajo/_privado/`.
 
 **Tecnología:** Expo (React Native) con [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) (estable desde el SDK 56). En Android los widgets se dibujan con Jetpack Compose y se escriben en TypeScript, sin código nativo. Es el mismo stack que ya usas en Gofine (Expo + EAS), así que reutilizas lo aprendido.
 
-| Widget (Android) | Tamaño en la pantalla de inicio | Qué muestra / hace |
+**Construido** (código en `mobile/`, detalle en `mobile/README.md`):
+
+| Widget (Android) | Tamaño | Qué muestra / hace |
 |---|---|---|
 | **Las 3 de hoy** | 4×2 | Tus prioridades; **las marcas como hechas desde el widget** |
-| **Captura rápida** | 2×1 | Abre la app directo en captura, escrita o por voz |
-| **Ahora y siguiente** | 2×2 | Bloque en curso y lo que sigue |
-| **Trabajo en curso** | 4×2 | Solicitudes abiertas y acciones nuevas de reuniones |
-| **Ciclo y hábitos** | 2×2 | Ejecución semanal y rachas; un toque registra el hábito |
+| **Semana y hábito** | 2×2 | Anillo con la ejecución de la semana; un toque registra el hábito del día |
+| **Trabajo en curso** | 4×2 | Los 3 pedidos abiertos más recientes con su estado |
 | **Cuenta regresiva** | 2×2 | La fecha que eliges en la app: aniversario, cumpleaños o una entrega |
-| **Bloque de foco** | Notificación fija con botones | Temporizador mientras trabajas, con «Pausar» y «Terminar» (notificación personalizada de `expo-widgets` en Android) |
+| **Capturar algo** | Notificación fija | La tocas y abre la app directo en la captura, para escribir o dictar |
+| **Bloque de foco** | Notificación fija | Hasta qué hora dura el bloque, con botón «Terminar» |
 
-En Android no hay widgets en la pantalla de bloqueo. Lo más cercano es la notificación fija del bloque de foco. La fecha de la cuenta regresiva se elige dentro de la app, porque los widgets configurables desde la pantalla de inicio son solo de iOS.
+Cambios frente al diseño, por límites reales de `expo-widgets` en Android:
+- **Captura rápida pasó a ser una notificación fija:** en Android un widget de `expo-widgets` no puede abrir la app (sus botones solo envían eventos). La notificación sí puede.
+- **«Ahora y siguiente» queda para después:** necesita los bloques del calendario, que llegan con el conector de Google Calendar.
+- El bloque de foco tiene «Terminar», pero no «Pausar»: la notificación no tiene temporizador propio.
+
+En Android no hay widgets en la pantalla de bloqueo. La fecha de la cuenta regresiva se elige dentro de la app, porque los widgets configurables desde la pantalla de inicio son solo de iOS.
 
 **Cómo se mueven los datos:**
-1. La app llama a `today_summary()` y actualiza los widgets.
-2. En segundo plano, cuando el sistema lo permite, vuelve a pedir el resumen.
-3. Lo que marcas en un widget lo guarda el propio widget y se sincroniza con Supabase la próxima vez que corre la app.
-
-**En Android**, el widget muestra el último dato que le manda la app. La app lo refresca al abrirse y con una tarea en segundo plano cada 15 a 30 minutos, según lo permita el sistema.
+1. La app llama a `widget_data()` (resumen del día, semana, trabajo y fechas en una sola llamada) y repinta los widgets.
+2. Lo que tocas en un widget cambia al instante en el widget y queda guardado en el teléfono.
+3. La app lo sube a Supabase al abrirse, al volver a primer plano, al tocar un widget con la app abierta y con una tarea en segundo plano cada ~30 minutos (Android decide el momento exacto). Para leerlo, la app usa un módulo nativo propio (`mobile/modules/widget-store`).
 
 **Requisitos:**
 - Development build: no funciona en Expo Go.
@@ -283,8 +287,7 @@ Manejador_De_Vida/
 │   ├── agents/                    # 18 subagentes
 │   └── skills/                    # /capturar /hoy /semanal /sql /formula /cruce /apps-script /revisar-python /correo /reunion
 ├── supabase/
-│   ├── migrations/                # esquema aplicado (mismas versiones que en Supabase)
-│   └── pending/                   # migraciones por aprobar
+│   └── migrations/                # esquema aplicado (mismas versiones que en Supabase)
 ├── trabajo/
 │   ├── sql/                       # queries T-SQL reutilizables, sin datos reales
 │   ├── formulas/                  # fórmulas de Excel/Sheets reutilizables
@@ -304,16 +307,14 @@ Manejador_De_Vida/
 
 | Fase | Entregable | Estado |
 |---|---|---|
-| **0. Fundaciones** | `CLAUDE.md` (creado), proyectos conectados (`docs/PROYECTOS.md`, `setup/pc/`), `.claude/settings.json`, plantillas de rituales | En curso |
-| **1. Base de datos** | Proyecto Supabase, esquema, seguridad por filas, funciones, áreas, Gofine registrado | **Hecha** (falta aplicar `harden_owner_functions`) |
-| **2. Agentes núcleo + equipo de Trabajo** | `capturador`, `planificador-diario`, `revisor-semanal` + los 7 agentes de Trabajo + skills | Siguiente |
+| **0. Fundaciones** | `CLAUDE.md`, proyectos conectados (`docs/PROYECTOS.md`, `setup/pc/`), `.claude/settings.json`, plantillas de rituales | **Hecha** |
+| **1. Base de datos** | Proyecto Supabase, esquema, seguridad por filas, funciones, áreas, Gofine registrado, dueño automático, `widget_data()` | **Hecha** |
+| **2. Agentes núcleo + equipo de Trabajo** | Los 18 agentes (`.claude/agents/`) y 12 comandos (`.claude/skills/`) | **Hecha** |
 | **3. Diseño** | [Referencia en Artifact](https://claude.ai/artifact/8SVg9b7svkQDanLrW1kV5f): v2 «Grafito», 10 pantallas incluidos los widgets | **Hecha** |
-| **4. App móvil y widgets (Android)** | Expo + `expo-widgets`: Hoy, captura por voz, Trabajo, 6 widgets y la notificación del bloque de foco | Pendiente |
-| **5. App web** | Next.js: Hoy, Trabajo, Reuniones, Inbox y secciones | Pendiente |
-| **6. Agentes de sección + automatización** | Los 8 agentes restantes, brief diario, reporte del viernes, recordatorios, chat con Claude | Pendiente |
-| **7. Mejora continua** | Búsqueda semántica, métricas de vida, respaldos | Pendiente |
-
-**Orden recomendado:** 0 → 2 (equipo de Trabajo primero: no depende de ninguna app) → 4 (móvil con widgets, tu prioridad) → 5 → 6 → 7.
+| **4. App móvil y widgets (Android)** | Expo SDK 58: Hoy, Inbox, Trabajo, Ajustes, 4 widgets y 2 notificaciones fijas (`mobile/`) | **Hecha** (instalación: `mobile/README.md`) |
+| **5. App web** | Next.js en Vercel: Hoy, Inbox, Trabajo, Reuniones, Proyectos, Relaciones, Metas y Buscar (`web/`) | **Hecha** · https://manejador-de-vida.vercel.app |
+| **6. Automatización** | Tareas programadas: brief diario (lun–vie 6:48), reporte del viernes (16:42) y preparación de la revisión semanal (dom 17:44), hora de Lima | **Creadas** · falta darles el conector de Supabase |
+| **7. Mejora continua** | «Ahora y siguiente» con Google Calendar, búsqueda semántica, métricas de vida, respaldos | Pendiente |
 
 ---
 
@@ -332,12 +333,10 @@ Manejador_De_Vida/
 
 ## 11. Decisiones abiertas
 
-Resueltas: celular **Android** · Granola **plan gratuito** · fórmulas **en español, con `;` y a veces `,`**.
+Resueltas: celular **Android** · Granola **plan gratuito** · fórmulas **en español, con `;` y a veces `,`** · migración de seguridad **aplicada** · horarios de las automatizaciones **definidos** (se cambian en claude.ai/code → tareas programadas).
 
-1. **Migración pendiente:** ¿la pegas tú en el editor SQL de Supabase, o la aplico en su versión que no borra nada?
-2. **Gofine en GitHub:** ¿lo subimos a un repositorio privado para que también lo vean las sesiones en la nube y el celular?
-3. **Granola y tu empresa:** confirma que puedes conectar el conector de Granola a Claude. Si no, queda copiar y pegar.
-4. **Horarios:** hora del brief diario y de la revisión semanal (zona horaria America/Lima).
+1. **Gofine en GitHub:** ¿lo subimos a un repositorio privado para que también lo vean las sesiones en la nube y el celular?
+2. **Granola y tu empresa:** confirma que puedes conectar el conector de Granola a Claude. Si no, queda copiar y pegar.
 
 ---
 
