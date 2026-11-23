@@ -43,4 +43,25 @@ end;
 $$;
 
 revoke all on function private.set_owner(uuid) from public, anon, authenticated;
-comment on function private.set_owner(uuid) is 'Ejecutar una sola vez tras crear tu usuario en Supabase Auth: select private.set_owner(''<tu-uuid>''); luego desactiva el registro público.';
+comment on function private.set_owner(uuid) is 'Asigna el dueño del sistema y le pasa las filas sin dueño. La llama el trigger de registro con la primera cuenta, o Claude desde SQL.';
+
+-- La primera cuenta que se registra en Supabase Auth queda como dueña automáticamente.
+create or replace function private.claim_first_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select c.owner_id from public.app_config c where c.id) is null then
+    perform private.set_owner(new.id);
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.claim_first_owner() from public, anon, authenticated;
+
+create trigger on_auth_user_created_claim_owner
+  after insert on auth.users
+  for each row execute function private.claim_first_owner();
