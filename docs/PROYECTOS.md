@@ -55,6 +55,14 @@ Las plantillas están en `setup/pc/`. Pasos en PowerShell:
    Copy-Item "setup\pc\settings.local.json.ejemplo" ".claude\settings.local.json"
    ```
 
+5. Activa el **registro automático de pedidos** en todos tus proyectos: cada cosa que le pidas a Claude Code queda en tu segundo cerebro al instante, con un resumen de la respuesta. Usa el token `mdv_…` que te pasé (no lo subas a GitHub):
+
+   ```powershell
+   node setup\pc\instalar-puente.mjs mdv_TU_TOKEN
+   ```
+
+   Lo ves en la web, sección **Claude**. Empieza un pedido con `#privado` para que no se guarde.
+
 Con eso:
 - **Desde el Manejador de Vida:** «revisa cómo va Gofine» lee su código en `Finance\` y actualiza su contexto y sus siguientes acciones.
 - **Desde Gofine o cualquier proyecto:** `/manejador registra lo que avanzamos` deja el avance en tu segundo cerebro, y aparece en Hoy, en Proyectos y en tus widgets.
@@ -67,3 +75,16 @@ Una sesión en la nube solo ve repositorios de GitHub. Para que vea Gofine tiene
 2. **Compartir la carpeta con Control remoto:** en la app de escritorio de Claude, Ajustes → Claude Code → Control remoto. Una sesión en la nube puede usar solo una carpeta a la vez, y esta función todavía no está disponible para todas las cuentas.
 
 Aunque no hagas ninguno de los dos, el contexto resumido de Gofine ya está en Supabase, así que desde aquí sé de qué se trata y qué falta.
+
+## Puente con Claude: registro automático de pedidos
+
+| Dónde le pides algo a Claude | Cómo se registra | Cuándo |
+|---|---|---|
+| Claude Code en la nube, en este repo | Hooks de `.claude/settings.json` con el token guardado en el entorno «Manejador_De_Vida» | Al instante |
+| Claude Code en tu PC, en **cualquier** proyecto | Hooks globales que instala `setup/pc/instalar-puente.mjs` | Al instante |
+| Chats de claude.ai y la app de Claude | Claude usa el conector de Supabase siguiendo `setup/claude-ai/instrucciones.md` | Al terminar cada respuesta |
+
+- **Qué se guarda** (tabla `pedidos_claude`): el pedido (máximo 500 caracteres), un resumen de la respuesta (máximo 800), el proyecto, el origen y la hora.
+- **Al revés también:** cada vez que abres Claude Code en este repo, Claude recibe al inicio el Inbox pendiente, Las 3 de hoy y los pedidos de trabajo abiertos, incluidos los que hiciste desde el celular.
+- **Privacidad:** empieza con `#privado` lo que no quieras guardar. El token solo sirve para registrar pedidos y leer ese resumen; si se filtra, Claude lo revoca con `update private.tokens_claude set revocado_at = now();` y genera otro.
+- **Usa tu plan de Claude:** nada de esto consume una API aparte. Las sesiones y las tareas programadas usan tu suscripción.

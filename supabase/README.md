@@ -14,6 +14,7 @@
 5. `20261123045733_widget_data.sql`: `widget_data()` devuelve en una sola llamada lo que pintan los widgets de Android (resumen del día, avance de la semana, trabajo abierto y fechas importantes).
 6. `20261123053705_acceso_por_dispositivo.sql`: prueba de acceso con llave por aparato, sin correo. **Quedó sin uso** (se deshizo con la 7); sus tablas privadas no son accesibles desde la API.
 7. `20261123055228_acceso_por_correo.sql`: vuelve al acceso con correo y contraseña. La primera cuenta que se registre queda como dueña.
+8. `20261123060508_pedidos_claude.sql`: tabla `pedidos_claude` y las funciones `claude_registrar`, `claude_responder` y `claude_contexto` que usan los hooks de Claude Code con su propio token (en la base solo está su hash, en `private.tokens_claude`).
 
 ## Datos cargados
 

@@ -27,4 +27,6 @@ Organizador de vida personal y **segundo cerebro** conectado a agentes de Claude
 | `supabase/` | Migraciones de la base |
 | `trabajo/` | SQL, fórmulas, Apps Script y Python reutilizables (sin datos de la empresa) |
 | `plantillas/` | Revisión semanal, State of the Union y PRD de apps |
-| `setup/pc/` | Cómo conectar tus otros proyectos en la PC |
+| `setup/pc/` | Cómo conectar tus otros proyectos en la PC y el registro automático de pedidos |
+| `setup/claude-ai/` | Instrucción para que los chats de Claude también registren tus pedidos |
+| `.claude/hooks/` | Puente con Claude: registra cada pedido y su respuesta en tu segundo cerebro |

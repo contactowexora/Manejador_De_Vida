@@ -128,3 +128,15 @@ export type Meta = {
 };
 
 export type Resultado = { kind: string; id: string; title: string; excerpt: string; rank: number };
+
+export type PedidoClaude = {
+  id: string;
+  origen: string;
+  sesion_id: string | null;
+  proyecto: string | null;
+  texto: string;
+  respuesta: string | null;
+  estado: string;
+  creado_at: string;
+  respondido_at: string | null;
+};

@@ -5,6 +5,7 @@ import type {
   DatosHoy,
   Estancado,
   Meta,
+  PedidoClaude,
   Persona,
   Proyecto,
   Resultado,
@@ -203,4 +204,16 @@ export async function listarMetas() {
 // Búsqueda
 export async function buscar(texto: string) {
   return check<Resultado[]>(await supabase.rpc('search_all', { p_query: texto, p_limit: 30 }));
+}
+
+// Bitácora de pedidos a Claude (la llenan los hooks de Claude Code y los chats)
+export async function listarPedidosClaude() {
+  return check<PedidoClaude[]>(
+    await supabase
+      .from('pedidos_claude')
+      .select('id, origen, sesion_id, proyecto, texto, respuesta, estado, creado_at, respondido_at')
+      .is('archived_at', null)
+      .order('creado_at', { ascending: false })
+      .limit(150)
+  );
 }

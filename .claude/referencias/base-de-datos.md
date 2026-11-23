@@ -40,3 +40,4 @@ Supabase, proyecto `manejador-de-vida`, **project_id `fggzywyvbnbcgjqtjobs`**. U
 | `work_requests` | kind, title, description, inputs, agent, status, deliverable_md, deliverable_path, review_notes, due_on, delivered_at, meeting_id, email_id | kind: sql, apps_script, excel_cross, excel_formula, python_review, email, meeting, other · status: received, in_progress, in_review, delivered, waiting |
 | `snippets` | kind, title, description, code, sql_engine, formula_locale, tags[], times_used, repo_path, request_id | kind: sql, apps_script, python, pandas, excel_formula, sheets_formula |
 | `agent_runs` | agent, model, action, entity_type, entity_id, summary | bitácora |
+| `pedidos_claude` | origen, sesion_id, proyecto, texto, respuesta, estado, creado_at | origen: claude-code-nube, claude-code-pc, claude-chat, otro · estado: en_curso, respondido · la llenan los hooks; desde un chat se inserta con origen 'claude-chat' |

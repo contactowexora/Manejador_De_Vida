@@ -17,6 +17,7 @@ const SECCIONES = [
   { href: '/proyectos', label: 'Proyectos' },
   { href: '/relaciones', label: 'Relaciones' },
   { href: '/metas', label: 'Metas' },
+  { href: '/claude', label: 'Claude' },
   { href: '/buscar', label: 'Buscar' },
 ];
 
