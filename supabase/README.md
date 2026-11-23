@@ -12,16 +12,14 @@
 3. `20261119050723_seed_defaults.sql`: configuración (Lima, SQL Server) y las 8 áreas.
 4. `20261123044703_harden_owner_functions.sql`: corrige los avisos de seguridad (sin borrar nada) y hace que **la primera cuenta que se registre quede como dueña** del sistema, con todas las filas creadas antes.
 5. `20261123045733_widget_data.sql`: `widget_data()` devuelve en una sola llamada lo que pintan los widgets de Android (resumen del día, avance de la semana, trabajo abierto y fechas importantes).
-6. `20261123053705_acceso_por_dispositivo.sql`: **acceso sin correo ni contraseña**. Cada aparato tiene su propia llave; las políticas solo responden a llaves autorizadas. El celular se autoriza solo con el código de instalación del APK (un solo uso) y los demás aparatos con un código de 6 caracteres. Ya no se usan cuentas de Supabase Auth.
+6. `20261123053705_acceso_por_dispositivo.sql`: prueba de acceso con llave por aparato, sin correo. **Quedó sin uso** (se deshizo con la 7); sus tablas privadas no son accesibles desde la API.
+7. `20261123055228_acceso_por_correo.sql`: vuelve al acceso con correo y contraseña. La primera cuenta que se registre queda como dueña.
 
 ## Datos cargados
 
 - 8 áreas, configuración (Lima, SQL Server, fórmulas en español con `;`).
 - Proyecto **Gofine** en Proyectos personales, con su contexto en `app_projects`.
 
-## Acceso
+## Dueño del sistema
 
-- No hay cuentas ni contraseñas: la app y la web mandan la llave del aparato en `x-llave-dispositivo`.
-- Sin llave autorizada no se ve ni se escribe nada (probado con la API: sin llave y con llave no aprobada devuelve vacío; borrar no está permitido).
-- Aprobar un aparato: desde otro ya autorizado (app: Ajustes → Dispositivos; web: Dispositivos) o desde Claude Code con `select private.autorizar_codigo('ABC123');`.
-- El código de instalación del celular vive en `mobile/.env` (fuera de git); en la base solo está su hash y sirve una sola vez.
+Es automático: la primera cuenta que crees desde la app queda como dueña. **Después de crearla**, desactiva el registro público en Supabase (Authentication → Sign In / Providers → «Allow new users to sign up») para que nadie más pueda registrarse.

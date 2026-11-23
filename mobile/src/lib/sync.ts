@@ -7,7 +7,8 @@ import Cuenta from '../widgets/Cuenta';
 import LasTres, { type LasTresProps } from '../widgets/LasTres';
 import Trabajo from '../widgets/Trabajo';
 import { hoyLima } from './config';
-import { cargarDatos, estadoAcceso, marcarTarea, registrarHabito } from './data';
+import { cargarDatos, marcarTarea, registrarHabito } from './data';
+import { supabase } from './supabase';
 import type { DatosWidgets, FechaImportante } from './types';
 
 const CLAVE_CUENTA = 'widget-cuenta';
@@ -121,7 +122,8 @@ export function sincronizar(): Promise<DatosWidgets | null> {
     return enCurso;
   }
   enCurso = (async () => {
-    if (!(await estadoAcceso()).confiable) {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
       return null;
     }
     await subirCambiosDeWidgets();

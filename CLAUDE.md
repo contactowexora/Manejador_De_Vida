@@ -7,11 +7,6 @@ Eres el **Jefe de Gabinete** del segundo cerebro de este usuario. Responde siemp
 - Base de datos: Supabase `manejador-de-vida` (ref `fggzywyvbnbcgjqtjobs`). Esquema en `supabase/migrations/`. Usa las funciones `capture`, `today_summary`, `stalled_projects` y `search_all` antes de escribir SQL propio.
 - Otros proyectos: si `.claude/settings.local.json` agrega sus carpetas (por ejemplo Gofine en `C:\Users\elias\OneDrive\Wexora\Finance`), puedes leerlos para actualizar su contexto en `app_projects.prd_md` y sus siguientes acciones en `tasks`.
 
-## Acceso a la app (sin correo ni contraseña)
-- Cada aparato (celular, navegador) tiene su propia llave y la base solo responde a llaves autorizadas.
-- Si el usuario pide «autoriza el dispositivo con el código ABC123», ejecuta `select private.autorizar_codigo('ABC123');` y registra en `agent_runs`.
-- Para ver o quitar aparatos: `private.dispositivos` (quitar = `update private.dispositivos set revocado_at = now() where id = ...`; nunca borrar).
-
 ## Reglas
 - Nunca `DELETE`, `DROP` ni `TRUNCATE` sobre datos del usuario: se archiva con `archived_at`.
 - Nunca envíes correos o mensajes ni publiques nada sin confirmación explícita.

@@ -1,13 +1,13 @@
 'use client';
 
+import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
-import { estadoAcceso, pedirVinculo } from '@/lib/data';
-import { mensajeError } from '@/lib/util';
+import { supabase } from '@/lib/supabase';
 
-import { Aviso, Boton, Tarjeta } from './ui';
+import { Aviso, Boton, Campo, Tarjeta } from './ui';
 
 const SECCIONES = [
   { href: '/', label: 'Hoy' },
@@ -18,54 +18,23 @@ const SECCIONES = [
   { href: '/relaciones', label: 'Relaciones' },
   { href: '/metas', label: 'Metas' },
   { href: '/buscar', label: 'Buscar' },
-  { href: '/dispositivos', label: 'Dispositivos' },
 ];
 
-type Acceso = 'cargando' | 'listo' | 'vincular';
-
-function nombreNavegador(): string {
-  const ua = navigator.userAgent;
-  const nav = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
-  const so = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
-  return `Web · ${nav}${so ? ` en ${so}` : ''}`;
-}
-
 export function Shell({ children }: { children: ReactNode }) {
-  const [acceso, setAcceso] = useState<Acceso>('cargando');
-  const [error, setError] = useState('');
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
   const ruta = usePathname();
 
-  const revisar = useCallback(async () => {
-    try {
-      const estado = await estadoAcceso();
-      setAcceso(estado.confiable ? 'listo' : 'vincular');
-      setError('');
-    } catch (e) {
-      setError(mensajeError(e));
-      setAcceso((a) => (a === 'cargando' ? 'vincular' : a));
-    }
-  }, []);
-
   useEffect(() => {
-    let vivo = true;
-    estadoAcceso()
-      .then((estado) => vivo && setAcceso(estado.confiable ? 'listo' : 'vincular'))
-      .catch((e) => {
-        if (vivo) {
-          setError(mensajeError(e));
-          setAcceso('vincular');
-        }
-      });
-    return () => {
-      vivo = false;
-    };
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  if (acceso === 'cargando') {
+  if (session === undefined) {
     return <div className="min-h-dvh" />;
   }
-  if (acceso === 'vincular') {
-    return <Vincular error={error} onRevisar={revisar} />;
+  if (!session) {
+    return <Login />;
   }
 
   const activa = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href));
@@ -91,7 +60,26 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             </li>
           ))}
+          <li className="md:hidden">
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="flex min-h-10 cursor-pointer items-center rounded-xl px-3 text-[15px] font-semibold whitespace-nowrap text-tinta2 hover:bg-blanco"
+            >
+              Salir
+            </button>
+          </li>
         </ul>
+        <div className="mt-6 hidden px-3 md:block">
+          <p className="truncate text-xs text-tinta2">{session.user.email}</p>
+          <button
+            type="button"
+            onClick={() => supabase.auth.signOut()}
+            className="mt-1 cursor-pointer text-xs font-semibold text-tinta underline-offset-2 hover:underline"
+          >
+            Cerrar sesión
+          </button>
+        </div>
       </nav>
       <main id="contenido" className="min-w-0 flex-1 space-y-4 px-4 pt-4 pb-12 md:px-8 md:py-8">
         {children}
@@ -100,61 +88,44 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Vincular({ error, onRevisar }: { error: string; onRevisar: () => Promise<void> }) {
-  const [codigo, setCodigo] = useState('');
-  const [fallo, setFallo] = useState('');
+function Login() {
+  const [correo, setCorreo] = useState('');
+  const [clave, setClave] = useState('');
+  const [mensaje, setMensaje] = useState('');
+  const [ocupado, setOcupado] = useState(false);
 
-  useEffect(() => {
-    let vivo = true;
-    const pedir = () =>
-      pedirVinculo(nombreNavegador())
-        .then((nuevo) => {
-          if (vivo) {
-            setCodigo(nuevo);
-            setFallo('');
-          }
-        })
-        .catch((e) => vivo && setFallo(mensajeError(e)));
-    pedir();
-    // Revisa cada 3 s si ya lo aprobaste; el código se renueva solo antes de vencer.
-    const revisar = setInterval(onRevisar, 3000);
-    const renovar = setInterval(pedir, 60000);
-    return () => {
-      vivo = false;
-      clearInterval(revisar);
-      clearInterval(renovar);
-    };
-  }, [onRevisar]);
+  async function entrar(e: FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setMensaje('');
+    const { error } = await supabase.auth.signInWithPassword({ email: correo.trim(), password: clave });
+    setOcupado(false);
+    if (error) setMensaje(error.message);
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Conecta este navegador</h1>
-        <p className="mt-1 text-tinta2">Sin correo ni contraseña: este navegador tiene su propia llave y solo falta aprobarla una vez.</p>
+        <h1 className="text-3xl font-bold tracking-tight">Manejador de Vida</h1>
+        <p className="mt-1 text-tinta2">Entra con la misma cuenta de la app del celular.</p>
       </div>
-      {fallo || error ? <Aviso>{fallo || error}</Aviso> : null}
-      <Tarjeta className="text-center">
-        <p className="text-sm font-semibold text-tinta2">Tu código</p>
-        <p className="my-2 font-mono text-5xl font-bold tracking-[0.2em]" aria-live="polite">
-          {codigo || '······'}
-        </p>
-        <p className="text-sm text-tinta2">Vence en 15 minutos; se renueva solo.</p>
-      </Tarjeta>
       <Tarjeta>
-        <p className="font-bold">Apruébalo de una de estas formas:</p>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-tinta2">
-          <li>
-            En la app del celular: <b className="text-tinta">Ajustes → Dispositivos</b>, escribe el código y toca «Conectar otro dispositivo».
-          </li>
-          <li>
-            En Claude Code: «autoriza el dispositivo con el código {codigo || '…'}».
-          </li>
-        </ul>
-        <p className="mt-2 text-sm text-tinta2">En cuanto lo apruebes, esta página entra sola.</p>
+        <form onSubmit={entrar} className="space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold">Correo</span>
+            <Campo type="email" autoComplete="email" required value={correo} onChange={(e) => setCorreo(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold">Contraseña</span>
+            <Campo type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+          </label>
+          <Boton type="submit" disabled={ocupado} className="w-full">
+            {ocupado ? 'Entrando…' : 'Entrar'}
+          </Boton>
+          {mensaje ? <Aviso>{mensaje}</Aviso> : null}
+        </form>
       </Tarjeta>
-      <Boton tipo="secundario" onClick={() => onRevisar()}>
-        Ya lo aprobé
-      </Boton>
+      <p className="text-sm text-tinta2">¿Aún no tienes cuenta? Créala desde la app del celular: la primera queda como dueña del sistema.</p>
     </main>
   );
 }

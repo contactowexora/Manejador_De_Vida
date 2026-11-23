@@ -1,8 +1,6 @@
 # App web
 
-Next.js 16 + Tailwind 4 con el diseño «Grafito». Lee y escribe en la misma base de Supabase que la app móvil y los agentes.
-
-**Acceso sin correo ni contraseña:** la primera vez, el navegador muestra un código de 6 caracteres. Apruébalo en el celular (Ajustes → Dispositivos) o en Claude Code y queda conectado. Si borras los datos del navegador, se vuelve a pedir el código.
+Next.js 16 + Tailwind 4 con el diseño «Grafito». Lee y escribe en la misma base de Supabase que la app móvil y los agentes. Entras con la misma cuenta del celular.
 
 | Sección | Qué tiene |
 |---|---|
@@ -14,7 +12,6 @@ Next.js 16 + Tailwind 4 con el diseño «Grafito». Lee y escribe en la misma ba
 | Relaciones | Fechas importantes, rituales (Gottman) y personas |
 | Metas | Ciclo de 12 semanas y metas por horizonte |
 | Buscar | Búsqueda en español en notas, snippets, tareas y reuniones |
-| Dispositivos | Aparatos con acceso: aprobar uno nuevo con su código o quitar uno |
 
 ## Desarrollo
 
@@ -29,7 +26,7 @@ npm run typecheck
 npm run build
 ```
 
-Todo corre en el navegador. Cada pedido lleva la llave del navegador (`x-llave-dispositivo`) y la base solo responde si está autorizada. La llave de `src/lib/supabase.ts` es la publicable; la `service_role` nunca va aquí.
+Todo corre en el navegador: la sesión es la de Supabase y la seguridad la da RLS. La llave de `src/lib/supabase.ts` es la publicable; la `service_role` nunca va aquí.
 
 ## Despliegue
 

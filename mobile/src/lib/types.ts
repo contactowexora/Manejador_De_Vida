@@ -44,7 +44,3 @@ export type Solicitud = {
   status: string;
   created_at: string;
 };
-
-export type EstadoAcceso = { confiable: boolean; llave: boolean };
-
-export type Dispositivo = { id: string; nombre: string; creado_at: string; visto_at: string | null; es_este: boolean };
