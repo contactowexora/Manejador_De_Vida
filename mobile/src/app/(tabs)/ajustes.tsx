@@ -3,8 +3,7 @@ import { useCallback, useState } from 'react';
 import { PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Aviso, Boton, Campo, Chip, FilaCheck, Pantalla, Tarjeta, Titulo, Vacio } from '../../components/ui';
-import { cargarDatos } from '../../lib/data';
-import { supabase } from '../../lib/supabase';
+import { autorizarVinculo, cargarDatos, listarDispositivos, quitarDispositivo } from '../../lib/data';
 import {
   diasHasta,
   guardarCapturaActiva,
@@ -15,8 +14,8 @@ import {
   sincronizar,
 } from '../../lib/sync';
 import { color } from '../../lib/theme';
-import type { DatosWidgets, FechaImportante } from '../../lib/types';
-import { mensajeError } from '../../lib/util';
+import type { DatosWidgets, Dispositivo, FechaImportante } from '../../lib/types';
+import { haceCuanto, mensajeError } from '../../lib/util';
 import { mostrarCaptura, ocultarCaptura } from '../../notifications/Captura';
 import { iniciarFoco, terminarFoco } from '../../notifications/Foco';
 
@@ -37,7 +36,8 @@ export default function Ajustes() {
   const [datos, setDatos] = useState<DatosWidgets | null>(null);
   const [cuenta, setCuenta] = useState<FechaImportante | null>(null);
   const [captura, setCaptura] = useState(false);
-  const [correo, setCorreo] = useState('');
+  const [dispositivos, setDispositivos] = useState<Dispositivo[]>([]);
+  const [codigo, setCodigo] = useState('');
   const [foco, setFoco] = useState('Trabajo profundo');
   const [minutos, setMinutos] = useState(50);
   const [estado, setEstado] = useState('');
@@ -48,9 +48,8 @@ export default function Ajustes() {
       (async () => {
         setCuenta(await leerFechaCuenta());
         setCaptura(await leerCapturaActiva());
-        const { data } = await supabase.auth.getUser();
-        setCorreo(data.user?.email ?? '');
         try {
+          setDispositivos(await listarDispositivos());
           setDatos(await cargarDatos());
         } catch (e) {
           setError(mensajeError(e));
@@ -95,6 +94,29 @@ export default function Ajustes() {
     }
     await iniciarFoco(foco.trim() || 'Bloque de foco', minutos);
     setEstado(`Bloque de ${minutos} min en marcha. Lo verás en la barra de notificaciones.`);
+  }
+
+  async function conectarDispositivo() {
+    setError('');
+    try {
+      const nombre = await autorizarVinculo(codigo.trim());
+      setCodigo('');
+      setEstado(`Listo: «${nombre}» ya puede entrar.`);
+      setDispositivos(await listarDispositivos());
+    } catch (e) {
+      setError(mensajeError(e));
+    }
+  }
+
+  async function quitar(d: Dispositivo) {
+    setError('');
+    try {
+      await quitarDispositivo(d.id);
+      setDispositivos(await listarDispositivos());
+      setEstado(`«${d.nombre}» ya no tiene acceso.`);
+    } catch (e) {
+      setError(mensajeError(e));
+    }
   }
 
   async function sincronizarAhora() {
@@ -187,10 +209,35 @@ export default function Ajustes() {
       </Tarjeta>
 
       <Tarjeta>
-        <Titulo>Cuenta</Titulo>
-        {correo ? <Text style={styles.ayuda}>{correo}</Text> : null}
-        <Boton tipo="secundario" onPress={() => supabase.auth.signOut()}>
-          Cerrar sesión
+        <Titulo detalle={`${dispositivos.length}`}>Dispositivos</Titulo>
+        <Text style={styles.ayuda}>
+          Sin correo ni contraseña: cada aparato tiene su propia llave. Para abrir la web en otro equipo, ábrela, copia el
+          código que te muestra y escríbelo aquí.
+        </Text>
+        {dispositivos.map((d) => (
+          <View key={d.id} style={styles.fila}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.nombre}>{d.es_este ? `${d.nombre} (este)` : d.nombre}</Text>
+              <Text style={styles.ayuda}>{d.visto_at ? `Visto ${haceCuanto(d.visto_at)}` : 'Aún no se conecta'}</Text>
+            </View>
+            {d.es_este ? null : (
+              <Boton tipo="secundario" onPress={() => quitar(d)}>
+                Quitar
+              </Boton>
+            )}
+          </View>
+        ))}
+        <Campo
+          value={codigo}
+          onChangeText={(v) => setCodigo(v.toUpperCase())}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={6}
+          placeholder="Código de 6 caracteres"
+          accessibilityLabel="Código del otro dispositivo"
+        />
+        <Boton onPress={conectarDispositivo} deshabilitado={codigo.trim().length !== 6}>
+          Conectar otro dispositivo
         </Boton>
       </Tarjeta>
     </Pantalla>
@@ -207,4 +254,6 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: color.linea, paddingTop: 10 },
+  nombre: { fontSize: 15, fontWeight: '600', color: color.tinta },
 });

@@ -18,6 +18,13 @@ Supabase, proyecto `manejador-de-vida`, **project_id `fggzywyvbnbcgjqtjobs`**. U
 | `select * from public.stalled_projects(7)` | Proyectos sin siguiente acción o sin movimiento |
 | `select * from public.search_all('<texto>')` | Búsqueda en español en notas, snippets, tareas y reuniones |
 
+## Acceso por dispositivo
+- La app y la web no usan cuentas: cada aparato manda su llave en el encabezado `x-llave-dispositivo` y las políticas exigen `public.dispositivo_confiable()`.
+- Tú (Claude, por el conector) entras como dueño de la base y no pasas por esas políticas.
+- Autorizar un aparato con el código que muestra: `select private.autorizar_codigo('ABC123');`
+- Aparatos: `private.dispositivos` (nombre, visto_at, revocado_at). Quitar = poner `revocado_at`, nunca borrar.
+- `user_id` queda vacío en las filas nuevas: el sistema es de un solo dueño.
+
 ## Tablas y valores permitidos
 | Tabla | Columnas clave | Valores |
 |---|---|---|

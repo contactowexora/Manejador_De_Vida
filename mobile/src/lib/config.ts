@@ -7,3 +7,7 @@ export const SUPABASE_KEY = 'sb_publishable_6OSVCjLdiTPzljyWUzpSXA_gs5bPYPJ';
 export function hoyLima(): string {
   return new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
+
+// Código de un solo uso con el que el celular se autoriza solo la primera vez.
+// Vive en mobile/.env (fuera de git) y se compila dentro del APK. Si falta, la app pide vincularse con un código.
+export const CODIGO_INSTALACION = process.env.EXPO_PUBLIC_CODIGO_INSTALACION ?? '';

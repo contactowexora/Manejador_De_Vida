@@ -204,3 +204,15 @@ export async function listarMetas() {
 export async function buscar(texto: string) {
   return check<Resultado[]>(await supabase.rpc('search_all', { p_query: texto, p_limit: 30 }));
 }
+
+// Acceso por dispositivo (sin correo ni contraseña)
+export type EstadoAcceso = { confiable: boolean; llave: boolean };
+export type Dispositivo = { id: string; nombre: string; creado_at: string; visto_at: string | null; es_este: boolean };
+
+export const estadoAcceso = async () => check<EstadoAcceso>(await supabase.rpc('estado_acceso'));
+export const pedirVinculo = async (nombre: string) => check<string>(await supabase.rpc('pedir_vinculo', { p_nombre: nombre }));
+export const autorizarVinculo = async (codigo: string) => check<string>(await supabase.rpc('autorizar_vinculo', { p_codigo: codigo }));
+export const listarDispositivos = async () => check<Dispositivo[]>(await supabase.rpc('listar_dispositivos'));
+export async function quitarDispositivo(id: string) {
+  check(await supabase.rpc('quitar_dispositivo', { p_id: id }));
+}

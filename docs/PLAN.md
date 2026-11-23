@@ -326,7 +326,8 @@ Manejador_De_Vida/
   - Seguridad por filas en todas las tablas.
   - El rol anónimo no tiene acceso.
   - No hay borrado desde la app: se archiva.
-  - La llave `service_role` nunca va al repo; la app usa la llave publicable + Auth.
+  - **Sin correo ni contraseña:** cada aparato tiene su propia llave y las políticas solo responden a llaves autorizadas. El celular se autoriza solo la primera vez; los demás aparatos, con un código de 6 caracteres aprobado desde uno ya autorizado o desde Claude Code.
+  - La llave `service_role` nunca va al repo; la app y la web usan la llave publicable + la llave del aparato.
 - **Agentes:** `CLAUDE.md` y `settings.json` prohíben `DELETE`, `DROP` y `TRUNCATE`. Enviar correos o mensajes siempre requiere tu confirmación. Cada acción queda en `agent_runs`.
 
 ---

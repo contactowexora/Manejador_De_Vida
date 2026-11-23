@@ -38,7 +38,7 @@ export function Boton({
     <button
       {...props}
       className={cx(
-        'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-4 text-[15px] font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl px-4 text-[15px] font-semibold whitespace-nowrap transition-opacity disabled:cursor-not-allowed disabled:opacity-50',
         tipo === 'principal' ? 'bg-tinta text-blanco hover:opacity-90' : 'border border-linea bg-blanco text-tinta hover:bg-fondo',
         className
       )}

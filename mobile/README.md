@@ -9,7 +9,7 @@ App de Expo (SDK 58) con 4 widgets para la pantalla de inicio y 2 notificaciones
 | Hoy | Captura rápida, Las 3 de hoy (se marcan con un toque), contadores y hábitos del día |
 | Inbox | Lo capturado sin procesar; se archiva, nunca se borra |
 | Trabajo | Nuevo pedido al equipo de Trabajo (SQL, fórmula, cruce, Apps Script, Python, correo, reunión) y su estado |
-| Ajustes | Fecha de la cuenta regresiva, notificación de captura, bloque de foco, sincronizar y cerrar sesión |
+| Ajustes | Fecha de la cuenta regresiva, notificación de captura, bloque de foco, sincronizar y dispositivos con acceso |
 
 | Widget | Tamaño | Qué hace |
 |---|---|---|
@@ -29,9 +29,17 @@ App de Expo (SDK 58) con 4 widgets para la pantalla de inicio y 2 notificaciones
 2. La app lo sube a Supabase y repinta los widgets: al abrirla, al volver a ella, cuando tocas un widget con la app abierta y cada 30 minutos en segundo plano (Android decide el momento exacto).
 3. El módulo propio `modules/widget-store` lee lo que tocaste en los widgets, porque `expo-widgets` en Android no lo expone.
 
+## Acceso (sin correo ni contraseña)
+
+- La primera vez la app crea una llave secreta para este celular (guardada cifrada por Android) y se autoriza sola con el código de instalación que va dentro del APK. Ese código sirve una sola vez.
+- Si reinstalas la app, verás un código de 6 caracteres: apruébalo desde la web (Dispositivos) o en Claude Code («autoriza el dispositivo con el código ABC123»).
+- En Ajustes → Dispositivos ves qué aparatos tienen acceso, apruebas uno nuevo o quitas uno perdido.
+
 ## Instalar en el teléfono
 
-Necesitas una cuenta gratuita de Expo. Desde la PC:
+**Opción rápida:** instala el APK que te pasé (`manejador-de-vida.apk`). Ábrelo en el celular y permite «instalar apps desconocidas» cuando lo pida.
+
+**Para compilarlo tú** necesitas una cuenta gratuita de Expo. Desde la PC:
 
 ```bash
 cd mobile
@@ -42,7 +50,7 @@ npx eas-cli@latest build --platform android --profile preview
 
 Al terminar, EAS te da un enlace y un código QR para descargar el APK. Ábrelo en el teléfono y permite «instalar apps desconocidas» cuando lo pida.
 
-La primera vez que abras la app, crea tu cuenta: la primera que se registra queda como dueña de todo. Luego desactiva el registro público en Supabase (Authentication → Sign In / Providers → «Allow new users to sign up»).
+Para que el celular se autorice solo, `mobile/.env` debe tener `EXPO_PUBLIC_CODIGO_INSTALACION` (no se sube a git). Sin él, la app pide vincularse con un código.
 
 ## Desarrollo
 
@@ -55,4 +63,4 @@ npx expo export --platform android
 - Rutas en `src/app/` (Expo Router). Widgets en `src/widgets/`, notificaciones en `src/notifications/`, datos y sincronización en `src/lib/`.
 - `android/` no se sube: lo genera `npx expo prebuild` o EAS en cada build.
 - `.npmrc` usa `legacy-peer-deps` porque `react-dom` (solo web) pide otra versión de React; la app es solo Android.
-- La llave de `src/lib/config.ts` es la publicable de Supabase: es pública por diseño y la seguridad la da RLS. La `service_role` nunca va aquí.
+- La llave de `src/lib/config.ts` es la publicable de Supabase: es pública por diseño. La seguridad la dan las políticas de la base, que exigen la llave del aparato (`x-llave-dispositivo`). La `service_role` nunca va aquí.

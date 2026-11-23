@@ -12,11 +12,12 @@ Organizador de vida personal y **segundo cerebro** conectado a agentes de Claude
 
 ## Primeros pasos
 
-1. **Instala la app en tu Android** (`mobile/README.md`) y **crea tu cuenta** desde ella: la primera cuenta queda como dueña de todo.
-2. **Cierra el registro**: en Supabase, Authentication → Sign In / Providers → desactiva «Allow new users to sign up».
-3. **Agrega los widgets**: mantén presionada la pantalla de inicio → Widgets → Manejador de Vida.
-4. **Entra a la web** con la misma cuenta.
-5. **Trabaja con los agentes** abriendo Claude Code en este repo: `/capturar`, `/hoy`, `/sql`, `/formula`, `/cruce`, `/apps-script`, `/revisar-python`, `/correo`, `/reunion`, `/semanal`, `/trimestral`, `/buscar`.
+No hay correo ni contraseña: cada aparato tiene su propia llave y la base solo responde a los aparatos que autorizaste.
+
+1. **Instala la app en tu Android** (`mobile/README.md`). Al abrirla se autoriza sola: no te pide nada.
+2. **Agrega los widgets**: mantén presionada la pantalla de inicio → Widgets → Manejador de Vida.
+3. **Abre la web** en tu PC: te muestra un código de 6 caracteres. En el celular ve a Ajustes → Dispositivos, escríbelo y listo; ese navegador queda conectado.
+4. **Trabaja con los agentes** abriendo Claude Code en este repo: `/capturar`, `/hoy`, `/sql`, `/formula`, `/cruce`, `/apps-script`, `/revisar-python`, `/correo`, `/reunion`, `/semanal`, `/trimestral`, `/buscar`.
 
 | Carpeta | Qué hay |
 |---|---|

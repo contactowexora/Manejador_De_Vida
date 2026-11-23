@@ -1,5 +1,6 @@
+import { CODIGO_INSTALACION } from './config';
 import { supabase } from './supabase';
-import type { Captura, DatosWidgets, Solicitud } from './types';
+import type { Captura, DatosWidgets, Dispositivo, EstadoAcceso, Solicitud } from './types';
 
 function check<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) {
@@ -87,3 +88,32 @@ export const ESTADOS: Record<string, string> = {
   delivered: 'Entregada',
   waiting: 'Esperando',
 };
+
+// Acceso por dispositivo (sin correo ni contraseña)
+export async function estadoAcceso(): Promise<EstadoAcceso> {
+  return check(await supabase.rpc('estado_acceso'));
+}
+
+/** Primer arranque: el celular se autoriza solo con el código de instalación del APK (un solo uso). */
+export async function instalarDispositivo(nombre: string): Promise<boolean> {
+  if (!CODIGO_INSTALACION) {
+    return false;
+  }
+  return check(await supabase.rpc('instalar_dispositivo', { p_codigo: CODIGO_INSTALACION, p_nombre: nombre }));
+}
+
+export async function pedirVinculo(nombre: string): Promise<string> {
+  return check(await supabase.rpc('pedir_vinculo', { p_nombre: nombre }));
+}
+
+export async function autorizarVinculo(codigo: string): Promise<string> {
+  return check(await supabase.rpc('autorizar_vinculo', { p_codigo: codigo }));
+}
+
+export async function listarDispositivos(): Promise<Dispositivo[]> {
+  return check(await supabase.rpc('listar_dispositivos'));
+}
+
+export async function quitarDispositivo(id: string) {
+  check(await supabase.rpc('quitar_dispositivo', { p_id: id }));
+}
