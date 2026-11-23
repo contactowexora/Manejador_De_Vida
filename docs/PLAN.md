@@ -1,6 +1,16 @@
 # Plan maestro — Manejador de Vida (Segundo Cerebro con agentes Claude)
 
-> Estado: **v3** · Fecha: 2026-11-19
+> Estado: **v3.1** · Actualizado: 2026-11-23
+>
+> **Actualización del 23 nov**
+> - Tu celular es **Android**: los widgets se diseñan primero para Android. No hace falta cuenta de Apple.
+> - Tu Granola es el **plan gratuito**: se usa el conector, que trae las notas de los últimos 30 días sin transcripción, y copiar y pegar como respaldo.
+> - Fórmulas: en español, con `;` por defecto y la versión con `,` cuando tu hoja la pida.
+> - **Gofine** quedó registrado en Proyectos personales.
+> - Los proyectos de tu PC se conectan al Manejador de Vida (`docs/PROYECTOS.md`).
+> - La migración de seguridad sigue pendiente porque la confirmación de Supabase no te llegó.
+>
+> Fecha de la versión 3: 2026-11-19
 > Objetivo: un solo lugar donde volcar trabajo, proyectos personales, proyectos de apps, vida amorosa, metas de largo plazo, estudios, salud y procesos regulares, con agentes de Claude que capturan, ordenan, planifican y revisan por ti.
 >
 > **Cambios en v3**
@@ -40,7 +50,8 @@
 | Ref | `fggzywyvbnbcgjqtjobs` · región `us-east-1` · Postgres 17 |
 | URL de la API | `https://fggzywyvbnbcgjqtjobs.supabase.co` |
 | Migraciones aplicadas | `core_schema`, `security_and_functions`, `seed_defaults` (en `supabase/migrations/`) |
-| Pendiente | `supabase/pending/harden_owner_functions.sql`: corrige 2 avisos del revisor de seguridad. Supabase pide tu confirmación porque elimina una función; aplícala cuando lo apruebes |
+| Pendiente | `supabase/pending/harden_owner_functions.sql`: corrige 2 avisos del revisor de seguridad. La aprobaste, pero Supabase pide una confirmación extra porque elimina una función, y esa confirmación no te ha llegado en dos intentos. Opciones: pegarla tú en el editor SQL de Supabase, o que la aplique en una versión que no borra nada (retira el permiso en lugar de eliminar la función) |
+| Datos cargados | 8 áreas · configuración (Lima, SQL Server, fórmulas en español con `;`) · proyecto **Gofine** con su contexto |
 
 **Por qué Supabase y no Google Sheets:** la API de Sheets permite 60 lecturas por minuto por usuario y se pone lenta con unos miles de filas. Además no tiene relaciones, tiempo real ni seguridad por filas. Google Sheets queda como herramienta de trabajo, no como base de datos.
 
@@ -75,6 +86,12 @@
 - **Web:** Next.js + Tailwind en Vercel.
 - **Ambas** leen las mismas funciones de Supabase, así que comparten tipos y consultas.
 - **Cerebro:** Claude Code en este repo. El orquestador corre con el modelo de la sesión y cada subagente declara el suyo.
+- **Proyectos conectados** (detalle en `docs/PROYECTOS.md`). Cada proyecto conserva su repo y su `CLAUDE.md`. En la PC se conectan con cuatro piezas:
+  - una memoria personal (`~/.claude/CLAUDE.md`);
+  - la skill personal `/manejador`, que funciona desde cualquier carpeta;
+  - el conector de Supabase del Manejador de Vida a nivel de usuario;
+  - `additionalDirectories`, para que el Manejador de Vida lea las carpetas de los otros proyectos.
+  En la nube, un proyecto solo se ve si está en GitHub.
 
 ---
 
@@ -152,7 +169,7 @@ Tú → Jefe de Gabinete (Opus) → lider-trabajo (Opus) → especialista → li
 | `lider-trabajo` | **Opus · high** | Recibe todo lo técnico, pregunta lo que falta, reparte, revisa (pruebas, casos borde) y guarda lo reutilizable | La entrega revisada + qué probó |
 | `experto-sql` | **Opus · high** | Queries en **T-SQL para SQL Server**: CTEs legibles, funciones de ventana, `NULLIF`/`ISNULL`, cuidado con duplicados por joins, fechas y planes de ejecución. No ejecuta contra tu base del trabajo: tú corres la query | Query + explicación + **query de validación** (conteos antes/después) |
 | `revisor-python` | **Opus · high** | Errores de lógica, rendimiento (pandas vectorizado), seguridad (credenciales, SQL armado con texto) | Hallazgos priorizados con línea y cambio propuesto |
-| `analista-excel` | Sonnet · medium | **Dos modos.** *Fórmula:* como tu Sheet de trabajo no se puede conectar, le describes pestañas y columnas y te devuelve la mejor fórmula lista para pegar (BUSCARX, INDICE/COINCIDIR, FILTRAR, QUERY, ARRAYFORMULA…), con alternativas y en el idioma y separador de tu hoja. *Cruce:* con tus archivos locales normaliza llaves, detecta duplicados y cruza con pandas | Fórmula + por qué + alternativa, o `.xlsx` con resumen: coinciden / solo en A / solo en B / duplicados |
+| `analista-excel` | Sonnet · medium | **Dos modos.** *Fórmula:* como tu Sheet de trabajo no se puede conectar, le describes pestañas y columnas y te devuelve la mejor fórmula lista para pegar (BUSCARX, INDICE/COINCIDIR, FILTRAR, QUERY, ARRAYFORMULA…), con alternativas. Va en español con `;` y, cuando hace falta, también la versión con `,`. En Google Sheets el separador depende de la configuración regional de cada archivo (Archivo › Configuración › Configuración regional), por eso a veces cambia entre tus hojas. *Cruce:* con tus archivos locales normaliza llaves, detecta duplicados y cruza con pandas | Fórmula + por qué + alternativa, o `.xlsx` con resumen: coinciden / solo en A / solo en B / duplicados |
 | `dev-apps-script` | Sonnet · high | Scripts con lecturas y escrituras en lote, disparadores, `LockService`/`PropertiesService`. Los guarda en el repo (5.6) | Código + pasos para pegarlo + permisos que pedirá |
 | `asistente-trabajo` | Sonnet · medium | **Correos pegados:** resumen, acciones, “esperando” y borrador de respuesta. También el reporte del viernes y los horarios (puede reutilizar tu skill de programación semanal) | Acciones en Supabase + borrador listo para copiar |
 | `secretario-reuniones` | Sonnet · medium | **Reuniones de Granola** (5.5): resumen, decisiones, acciones tuyas y de otros, preguntas abiertas y correo de seguimiento. Convierte tus acciones en solicitudes para el equipo | Resumen + acciones creadas + correo de seguimiento |
@@ -165,8 +182,8 @@ Tú → Jefe de Gabinete (Opus) → lider-trabajo (Opus) → especialista → li
 
 | Vía | Cómo funciona | Cuándo usarla |
 |---|---|---|
-| **1. Conector de Granola en Claude** (recomendada) | Conector oficial (MCP) lanzado en febrero de 2026. Claude lista tus reuniones, lee las notas y, en planes de pago, la transcripción. El plan gratuito solo ve los últimos 30 días y sin transcripciones | Si tu empresa no lo bloquea. En cuentas Enterprise, un administrador puede limitar el acceso |
-| **2. API de Granola** | Sincronización automática hacia `meetings` (por ejemplo, cada hora) | Solo con plan Business o Enterprise |
+| **1. Conector de Granola en Claude** (la que usarás) | Conector oficial (MCP) lanzado en febrero de 2026. Con tu **plan gratuito** Claude lista tus reuniones y lee las notas de los **últimos 30 días**, sin transcripción. Alcanza para el resumen, las decisiones y las acciones, que es lo que se guarda | Procesa cada reunión antes de que pasen 30 días; lo ideal es el mismo día |
+| **2. API de Granola** | Sincronización automática hacia `meetings` | No disponible en tu plan (requiere Business o Enterprise) |
 | **3. Copiar y pegar** | Copias las notas en Granola y las pegas en Reuniones o con `/reunion` | Siempre disponible, aunque tu empresa bloquee todo lo demás |
 
 **Lo que hace el secretario con cada reunión:**
@@ -209,34 +226,33 @@ Nunca subas datos de la empresa al repositorio: usa `trabajo/_privado/`.
 
 ---
 
-## 6. App móvil y widgets (prioridad)
+## 6. App móvil y widgets (prioridad · **Android**)
 
-**Tecnología:** Expo (React Native) con [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) (estable desde el SDK 56). Permite widgets para iPhone y Android desde el mismo código: SwiftUI en iOS, Jetpack Compose en Android, sin escribir código nativo.
+**Tecnología:** Expo (React Native) con [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) (estable desde el SDK 56). En Android los widgets se dibujan con Jetpack Compose y se escriben en TypeScript, sin código nativo. Es el mismo stack que ya usas en Gofine (Expo + EAS), así que reutilizas lo aprendido.
 
-| Widget | Tamaños | Qué muestra / hace |
+| Widget (Android) | Tamaño en la pantalla de inicio | Qué muestra / hace |
 |---|---|---|
-| **Las 3 de hoy** | Pequeño · mediano · Android 4×2 | Tus prioridades; **las marcas como hechas desde el widget** (iOS 17+ y Android) |
-| **Captura rápida** | Pequeño · pantalla de bloqueo | Abre la app directo en captura, escrita o por voz |
-| **Ahora y siguiente** | Pequeño · mediano · bloqueo | Bloque en curso y lo que sigue; en iOS cambia solo con la línea de tiempo |
-| **Trabajo en curso** | Mediano | Solicitudes abiertas y acciones nuevas de reuniones |
-| **Ciclo y hábitos** | Pequeño · bloqueo circular | Ejecución semanal y rachas; un toque registra el hábito |
-| **Cuenta regresiva** | Pequeño, configurable | Una fecha que eliges: aniversario, cumpleaños o una entrega |
-| **Bloque de foco** | Live Activity (solo iOS) | Temporizador en la pantalla de bloqueo |
+| **Las 3 de hoy** | 4×2 | Tus prioridades; **las marcas como hechas desde el widget** |
+| **Captura rápida** | 2×1 | Abre la app directo en captura, escrita o por voz |
+| **Ahora y siguiente** | 2×2 | Bloque en curso y lo que sigue |
+| **Trabajo en curso** | 4×2 | Solicitudes abiertas y acciones nuevas de reuniones |
+| **Ciclo y hábitos** | 2×2 | Ejecución semanal y rachas; un toque registra el hábito |
+| **Cuenta regresiva** | 2×2 | La fecha que eliges en la app: aniversario, cumpleaños o una entrega |
+| **Bloque de foco** | Notificación fija con botones | Temporizador mientras trabajas, con «Pausar» y «Terminar» (notificación personalizada de `expo-widgets` en Android) |
+
+En Android no hay widgets en la pantalla de bloqueo. Lo más cercano es la notificación fija del bloque de foco. La fecha de la cuenta regresiva se elige dentro de la app, porque los widgets configurables desde la pantalla de inicio son solo de iOS.
 
 **Cómo se mueven los datos:**
 1. La app llama a `today_summary()` y actualiza los widgets.
 2. En segundo plano, cuando el sistema lo permite, vuelve a pedir el resumen.
 3. Lo que marcas en un widget lo guarda el propio widget y se sincroniza con Supabase la próxima vez que corre la app.
 
-**Diferencias por plataforma:**
-- Solo en iOS: líneas de tiempo, widgets configurables y Live Activities.
-- En Android: el widget se actualiza con el último dato que le manda la app.
+**En Android**, el widget muestra el último dato que le manda la app. La app lo refresca al abrirse y con una tarea en segundo plano cada 15 a 30 minutos, según lo permita el sistema.
 
 **Requisitos:**
 - Development build: no funciona en Expo Go.
 - Builds con EAS (el conector de Expo ya está en tu cuenta).
-- iPhone: cuenta de Apple Developer (pago anual) para instalarla de forma estable.
-- Android: basta un APK.
+- Para usarla tú basta un APK. No hace falta Google Play ni cuenta de Apple.
 
 ---
 
@@ -258,8 +274,9 @@ Nunca subas datos de la empresa al repositorio: usa `trabajo/_privado/`.
 
 ```
 Manejador_De_Vida/
-├── CLAUDE.md                      # constitución: reglas, áreas, cómo delegar, seguridad
+├── CLAUDE.md                      # constitución: reglas, dónde está todo, proyectos conectados (creado)
 ├── README.md
+├── setup/pc/                      # plantillas para conectar tus proyectos en la PC (skill /manejador, memoria, carpetas)
 ├── .gitignore                     # excluye trabajo/_privado/, .env y archivos de datos
 ├── .claude/
 │   ├── settings.json              # permisos (prohibir DELETE/DROP)
@@ -277,7 +294,8 @@ Manejador_De_Vida/
 ├── mobile/                        # app Expo + widgets
 ├── web/                           # app Next.js
 └── docs/
-    └── PLAN.md                    # este documento
+    ├── PLAN.md                    # este documento
+    └── PROYECTOS.md               # registro de proyectos y cómo conectarlos
 ```
 
 ---
@@ -286,11 +304,11 @@ Manejador_De_Vida/
 
 | Fase | Entregable | Estado |
 |---|---|---|
-| **0. Fundaciones** | `CLAUDE.md`, `.claude/settings.json`, estructura del repo, plantillas de rituales | En curso |
-| **1. Base de datos** | Proyecto Supabase, esquema, seguridad por filas, funciones, áreas | **Hecha** (falta aprobar `harden_owner_functions`) |
+| **0. Fundaciones** | `CLAUDE.md` (creado), proyectos conectados (`docs/PROYECTOS.md`, `setup/pc/`), `.claude/settings.json`, plantillas de rituales | En curso |
+| **1. Base de datos** | Proyecto Supabase, esquema, seguridad por filas, funciones, áreas, Gofine registrado | **Hecha** (falta aplicar `harden_owner_functions`) |
 | **2. Agentes núcleo + equipo de Trabajo** | `capturador`, `planificador-diario`, `revisor-semanal` + los 7 agentes de Trabajo + skills | Siguiente |
 | **3. Diseño** | [Referencia en Artifact](https://claude.ai/artifact/8SVg9b7svkQDanLrW1kV5f): v2 «Grafito», 10 pantallas incluidos los widgets | **Hecha** |
-| **4. App móvil y widgets** | Expo + `expo-widgets`: Hoy, captura por voz, Trabajo, 6 widgets y la Live Activity | Pendiente |
+| **4. App móvil y widgets (Android)** | Expo + `expo-widgets`: Hoy, captura por voz, Trabajo, 6 widgets y la notificación del bloque de foco | Pendiente |
 | **5. App web** | Next.js: Hoy, Trabajo, Reuniones, Inbox y secciones | Pendiente |
 | **6. Agentes de sección + automatización** | Los 8 agentes restantes, brief diario, reporte del viernes, recordatorios, chat con Claude | Pendiente |
 | **7. Mejora continua** | Búsqueda semántica, métricas de vida, respaldos | Pendiente |
@@ -314,11 +332,12 @@ Manejador_De_Vida/
 
 ## 11. Decisiones abiertas
 
-1. **Celular:** ¿iPhone o Android? Define qué widgets van primero y si hace falta la cuenta de Apple Developer.
-2. **Granola:** ¿qué plan tienes y tu empresa permite conectarlo a Claude? Si no, usamos copiar y pegar.
-3. **Fórmulas:** ¿tu Sheet de trabajo está en español? ¿Usa `;` o `,` como separador?
-4. **Migración pendiente:** aprobar `harden_owner_functions` en Supabase.
-5. **Horarios:** hora del brief diario y de la revisión semanal (zona horaria America/Lima).
+Resueltas: celular **Android** · Granola **plan gratuito** · fórmulas **en español, con `;` y a veces `,`**.
+
+1. **Migración pendiente:** ¿la pegas tú en el editor SQL de Supabase, o la aplico en su versión que no borra nada?
+2. **Gofine en GitHub:** ¿lo subimos a un repositorio privado para que también lo vean las sesiones en la nube y el celular?
+3. **Granola y tu empresa:** confirma que puedes conectar el conector de Granola a Claude. Si no, queda copiar y pegar.
+4. **Horarios:** hora del brief diario y de la revisión semanal (zona horaria America/Lima).
 
 ---
 
