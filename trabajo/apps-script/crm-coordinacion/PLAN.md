@@ -1,6 +1,6 @@
 # Plan: CRM de Coordinación en tu Google personal, versión rápida
 
-Estado: **plan para aprobar.** Todavía no se creó nada en Google.
+Estado: **plan para aprobar.** Todavía no se creó nada en Google. Decidido: lo usan tú y los líderes (sección 4.5).
 Base revisada: paquete v93 (11 archivos `.gs`, 2 HTML, la documentación de v1 a v93 y las 23 suites de pruebas).
 
 ## En corto
@@ -29,7 +29,7 @@ Tus datos son pocos: unos 200 agentes, 12 líderes y una fila por agente y mes. 
 | 6 | **Los guardados hacen cola.** Usan el candado del documento y, ya dentro del candado, vuelven a leer todo. | `Mantenimiento.gs:397` (`conBloqueo_` → `refrescar_`) | A las 8 a. m., con 12 líderes marcando, cada uno espera los guardados de los demás. |
 | 7 | **Mucho peso.** Son 494 KB de HTML, JS y CSS, más 495 KB de `.gs`, y cerca de la mitad del servidor son comentarios. | Medido aquí | Todo eso se procesa en cada apertura y en cada ejecución. |
 
-> **Hallazgo aparte, importante si otras personas lo van a usar.** Un web app de una cuenta personal (@gmail) que se ejecuta «como yo» no recibe el correo de quien entra. En ese caso el código usa `getEffectiveUser()` (`Codigo.gs:352`), que es tu correo. **Todos entrarían como tú, con rol ADMIN.** Hay que resolverlo antes de compartirlo (ver la sección 7).
+> **Hallazgo aparte, importante porque lo van a usar los líderes.** Un web app de una cuenta personal (@gmail) que se ejecuta «como yo» no recibe el correo de quien entra. En ese caso el código usa `getEffectiveUser()` (`Codigo.gs:352`), que es tu correo. **Todos entrarían como tú, con rol ADMIN.** La sección 4.5 lo resuelve.
 
 ---
 
@@ -84,7 +84,7 @@ Navegador ──► 1. caché propia del navegador (pinta al instante)
 5. **Escrituras quirúrgicas.** Un índice en caché dice en qué fila está cada DNI dentro del mes. El guardado escribe solo las celdas que cambiaron (`batchUpdate`). El candado dura solo esa escritura, sin releer todo, y los conflictos se revisan leyendo solo las filas tocadas.
 6. **La auditoría no suma tiempo.** Su fila va en la misma petición que el guardado, a una pestaña `_LOG` del libro escrito. Un activador nocturno pasa esas filas a CRM · Auditoría.
 7. **Un solo archivo para pegar.** El servidor se entrega armado en `Servidor.gs`, sin comentarios; el fuente comentado queda en el repo. Se pega una vez, se acaba el problema del orden de los 13 archivos en el editor, y cada ejecución procesa la mitad de código.
-8. **Identidad:** depende de quién lo use (ver la sección 7).
+8. **Identidad:** cada llamada lleva la llave de sesión de quien la hace (ver la sección 4.5). Todo lo que en el v93 se guardaba «por usuario» con `getUserCache` o `getUserProperties` pasa a guardarse por correo: si el script se ejecuta como tú, esas dos son tuyas para todos.
 
 ### 4.3 Navegador
 
@@ -95,7 +95,25 @@ Navegador ──► 1. caché propia del navegador (pinta al instante)
 5. **Página minificada.** Pasa de 494 KB a unos 354 KB (medido aquí). La precarga en segundo plano revalida las pantallas en el orden en que se usan.
 6. **Panel ⏱ de velocidad** en Administrar. Muestra las últimas 50 llamadas con el tiempo del servidor y el tiempo total. Así medimos el antes y el después en tu navegador.
 
-### 4.4 Procesos automáticos
+### 4.5 Acceso: tú y los líderes con sus cuentas de la empresa
+
+**Decisión:** el web app se ejecuta **como tú**, y cada persona demuestra quién es con **un código que le llega a su correo**.
+
+**¿Por qué no «ejecutar como el usuario que accede»?** Con esa opción Google sí entrega el correo real, pero:
+- habría que compartir los 5 libros con cada líder, y podrían abrirlos y editarlos por fuera del CRM, con los DNI a la vista;
+- cada líder tendría que autorizar una app no verificada de una cuenta personal, y es común que la empresa bloquee eso desde su consola de Google;
+- no es más rápida que la opción elegida.
+
+**Cómo funciona:**
+1. La primera vez, la persona escribe su correo de la empresa. Si figura en USUARIOS, le llega un código de 6 dígitos. El correo no trae enlaces, por la restricción de la empresa.
+2. Escribe el código y queda dentro por 30 días en ese navegador. La llave de sesión se guarda en el navegador y en el servidor, y se puede revocar desde Administrar.
+3. Cada llamada al servidor lleva esa llave. El servidor sabe quién es y aplica su rol: ADMIN, COORDINADOR, LÍDER o LECTURA.
+4. **Quien no figura en USUARIOS no ve nada.** En el v93 cualquiera del dominio de la empresa entraba como lector. Aquí el enlace lo puede abrir cualquier cuenta de Google, así que la puerta se cierra.
+5. El código vence a los 10 minutos y admite 5 intentos. Cada ingreso queda en la auditoría.
+
+**Costo en velocidad:** ninguno. Validar la llave es una lectura de caché.
+
+### 4.6 Procesos automáticos
 
 | Cuándo | Qué hace |
 |---|---|
@@ -128,7 +146,7 @@ Lo único que no se puede bajar son los 1 a 2 s de cada viaje a Apps Script cuan
 |---|---|---|---|
 | **0. Línea base** | Tú y yo | Tú cronometras el CRM actual al abrirlo y al entrar a Asistencia, o mandas una captura de *Diagnóstico de velocidad*. Yo agrego al banco de pruebas una medición de peticiones, celdas y KB por operación. | Números del antes |
 | **1. Libros** | Yo, con el conector | Los 5 libros con sus pestañas, encabezados, formatos de texto, validaciones desde CONFIG y una hoja ÍNDICE en Base con los ID. Llevan datos de prueba (los inventados del mockup) o los reales que tú cargues. | Reviso la estructura con el conector |
-| **2. Servidor** | Yo | La capa `Db`, la caché por versión, el troceo y los índices. Los 11 módulos se portan **sin cambiar sus funciones públicas**, así que la interfaz sigue igual. | Las 23 suites adaptadas más una suite de costo que impide que alguna operación empeore |
+| **2. Servidor** | Yo | La capa `Db`, la caché por versión, el troceo, los índices y el ingreso con código. Los 11 módulos se portan **sin cambiar sus funciones públicas**, así que la interfaz sigue igual. | Las 23 suites adaptadas más una suite de costo que impide que alguna operación empeore |
 | **3. Automáticos** | Yo | Sincronizador de Drive, calentador, versión al editar, consolidación de la auditoría, cambio de año y un `instalar()` que deja todo listo. | Pruebas con Drive y activadores simulados |
 | **4. Interfaz** | Yo | Caché en el navegador, arranque dentro de la página, guardado optimista general, fuera `cdnjs`, minificado y panel ⏱. Mockup regenerado para revisar el diseño. | `node --check`, las pruebas de nombres repetidos (t_v90) y el mockup |
 | **5. Puesta en marcha** | Tú y yo | Pegas `Servidor.gs`, `Index.html` y `Lib_xlsx.html` en el Apps Script de tu libro Base, publicas y corres `instalar()` una vez. Luego abres el CRM en la red de la empresa y me mandas la captura del panel ⏱. | Comparación con la fase 0; ajusto con tus números |
@@ -145,12 +163,10 @@ Nada de eso lleva IDs reales ni datos de la operación. El paquete original v93 
 
 ## 7. Decisiones que necesito de ti
 
-1. **¿Quién lo va a usar?**
-   - **Solo tú.** El web app se ejecuta como tú y solo tú tienes acceso. Es lo más simple y rápido, y no hace falta resolver la identidad.
-   - **Tú y los líderes con sus cuentas de la empresa.** Se ejecuta como «el usuario que accede»: cada persona autoriza una vez y necesita acceso a los libros. Así cada uno entra con su correo real y su rol.
+1. ~~¿Quién lo va a usar?~~ **Decidido:** tú y los líderes con sus cuentas de la empresa. Ver la sección 4.5.
 2. **¿Con qué datos trabaja?** Puede ser con datos de prueba o con los reales. Si son los reales, los DNI y nombres de la operación quedarán en tu cuenta personal de Google, así que confirma que tu empresa lo permite. En ningún caso esos datos van a git ni a Supabase.
 3. **Enlaces:** tu sheet personal y la carpeta de Drive con la programación, si quieres que la lea.
-4. **Correos automáticos:** ¿se mantienen? Una cuenta gratuita permite 100 destinatarios por día con `MailApp`.
+4. **Correos automáticos:** ¿se mantienen los del v93? Una cuenta gratuita permite 100 destinatarios por día con `MailApp`, y el código de ingreso también usa esa cuota (unos pocos al mes).
 
 ---
 
@@ -159,6 +175,7 @@ Nada de eso lleva IDs reales ni datos de la operación. El paquete original v93 
 | Riesgo | Cómo se cubre |
 |---|---|
 | Límites de una cuenta gratuita: 90 min al día de activadores, 100 correos al día y unas 60 lecturas por minuto de la API de Sheets por usuario | El activador va en una sola tanda corta (unos 30 min al día). La caché va primero, así que la mayoría de pantallas no toca el Sheets. Si la API llega a su límite, `Db` pasa a `SpreadsheetApp` sin que la pantalla lo note. |
-| El navegador de la empresa bloquea el almacenamiento local | El CRM funciona igual, solo que sin el atajo de pintar al instante. |
+| El navegador de la empresa bloquea el almacenamiento local | El CRM funciona igual, solo que sin el atajo de pintar al instante. La sesión no se recuerda: habría que pedir el código en cada visita. Lo verificamos en la fase 5. |
+| El correo con el código llega a spam en la cuenta de la empresa | Remitente y asunto fijos («CRM · código de ingreso») para que cada líder lo marque como seguro una vez. Como respaldo, un ADMIN puede generar un código desde Administrar y dárselo en persona. |
 | Portar unas 40 mil líneas puede romper algo | Las 647 comprobaciones más las nuevas. En la fase 2 no cambia ninguna función pública. |
 | Alguien edita, ordena o borra filas a mano en un libro | El activador al editar mantiene la caché al día. Si el índice no cuadra, se reconstruye leyendo todo: puede ser lento, nunca incorrecto. |
