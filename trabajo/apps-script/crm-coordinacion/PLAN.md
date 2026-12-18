@@ -1,6 +1,6 @@
 # Plan: CRM de Coordinación en tu Google personal, versión rápida
 
-Estado: **plan para aprobar.** Todavía no se creó nada en Google. Decidido: lo usan tú y los líderes (sección 4.5).
+Estado: **plan aprobado el 18/12/2026.** Todavía no se creó nada en Google. Las decisiones están en la sección 7 y el traspaso a la sesión local, en `TRASPASO.md`.
 Base revisada: paquete v93 (11 archivos `.gs`, 2 HTML, la documentación de v1 a v93 y las 23 suites de pruebas).
 
 ## En corto
@@ -13,7 +13,7 @@ Tus datos son pocos: unos 200 agentes, 12 líderes y una fila por agente y mes. 
 
 - **El paquete v93 completo.** Las 23 suites de pruebas corren aquí sin cambios: **23 de 23, 647 comprobaciones, 0 fallas.** Ese banco de pruebas es la red de seguridad de todo el cambio.
 - **Tu Drive.** El conector de Drive solo ve 4 archivos tuyos. No encuentra tu sheet personal ni la carpeta de programación, así que necesito sus enlaces.
-- **Tu navegador.** Esta sesión corre en la nube y no tiene tu navegador ni tu sesión de Google. Entro a Google solo con los conectores de Sheets y Drive. Con ellos puedo crear libros, pestañas, encabezados, formatos y datos. No puedo publicar el Apps Script ni abrir el CRM. Esas dos cosas las haces tú, y el plan incluye un panel para medir la velocidad en tu navegador.
+- **El navegador.** La sesión en la nube no tenía navegador. Se decidió seguir en una **sesión local de Claude Code en tu PC**, que trae el navegador integrado de la app de escritorio y una terminal. Desde ahí Claude maneja todo: crea los libros, crea y publica el Apps Script con `clasp` y prueba el CRM en el navegador. Tú solo inicias sesión en Google y das los permisos (ver `TRASPASO.md`).
 
 ---
 
@@ -149,7 +149,7 @@ Lo único que no se puede bajar son los 1 a 2 s de cada viaje a Apps Script cuan
 | **2. Servidor** | Yo | La capa `Db`, la caché por versión, el troceo, los índices y el ingreso con código. Los 11 módulos se portan **sin cambiar sus funciones públicas**, así que la interfaz sigue igual. | Las 23 suites adaptadas más una suite de costo que impide que alguna operación empeore |
 | **3. Automáticos** | Yo | Sincronizador de Drive, calentador, versión al editar, consolidación de la auditoría, cambio de año y un `instalar()` que deja todo listo. | Pruebas con Drive y activadores simulados |
 | **4. Interfaz** | Yo | Caché en el navegador, arranque dentro de la página, guardado optimista general, fuera `cdnjs`, minificado y panel ⏱. Mockup regenerado para revisar el diseño. | `node --check`, las pruebas de nombres repetidos (t_v90) y el mockup |
-| **5. Puesta en marcha** | Tú y yo | Pegas `Servidor.gs`, `Index.html` y `Lib_xlsx.html` en el Apps Script de tu libro Base, publicas y corres `instalar()` una vez. Luego abres el CRM en la red de la empresa y me mandas la captura del panel ⏱. | Comparación con la fase 0; ajusto con tus números |
+| **5. Puesta en marcha** | Claude, con el navegador de tu PC | Sube `Servidor.gs`, `Index.html` y `Lib_xlsx.html` con `clasp`, publica el web app y corre `instalar()`. Tú das los permisos de Google. Luego tú o un líder abren el CRM en la red de la empresa y miran el panel ⏱. | Comparación con la fase 0; se ajusta con esos números |
 
 **Dónde queda el código:** `trabajo/apps-script/crm-coordinacion/`
 - `src/`: el fuente comentado.
@@ -163,10 +163,17 @@ Nada de eso lleva IDs reales ni datos de la operación. El paquete original v93 
 
 ## 7. Decisiones que necesito de ti
 
-1. ~~¿Quién lo va a usar?~~ **Decidido:** tú y los líderes con sus cuentas de la empresa. Ver la sección 4.5.
-2. **¿Con qué datos trabaja?** Puede ser con datos de prueba o con los reales. Si son los reales, los DNI y nombres de la operación quedarán en tu cuenta personal de Google, así que confirma que tu empresa lo permite. En ningún caso esos datos van a git ni a Supabase.
-3. **Enlaces:** tu sheet personal y la carpeta de Drive con la programación, si quieres que la lea.
-4. **Correos automáticos:** ¿se mantienen los del v93? Una cuenta gratuita permite 100 destinatarios por día con `MailApp`, y el código de ingreso también usa esa cuota (unos pocos al mes).
+Todas resueltas el 18/12/2026:
+
+1. **Quién lo usa:** tú y los líderes con sus cuentas de la empresa, con ingreso por código al correo (sección 4.5).
+2. **Datos:** primero de prueba (inventados). Tú cargas los reales cuando todo funcione. Esos datos nunca van a git ni a Supabase.
+3. **Libros:** se crean **5 libros nuevos** en tu Drive. Tu sheet personal no se usa, para no mezclar sus hojas con las del CRM.
+4. **Correos automáticos:** se mantienen todos los del v93, además del código de ingreso. El límite es de 100 destinatarios al día.
+5. **Navegador:** la implementación sigue en una sesión local de Claude Code en tu PC (ver `TRASPASO.md`).
+
+Quedan dos preguntas abiertas para la sesión local. Las dos están en `esquema/ESQUEMA.md`:
+- Las fórmulas de Modalidad, Dias, Condicion y Xp de DOTACION en el libro original.
+- Si HORARIOS_ESPECIALES va por rango de fechas.
 
 ---
 
